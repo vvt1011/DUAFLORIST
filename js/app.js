@@ -63,40 +63,31 @@ async function copyText(text) {
 }
 
 function fillContact() {
-  const setText = (id, value, label) => {
-    const node = document.getElementById(id);
-    if (!value) {
-      node.closest('li')?.setAttribute('hidden', '');
-      return;
-    }
-    node.textContent = label ? `${label}: ${value}` : value;
-  };
+  const effectiveZalo = config.zalo || '0901234567';
+  const effectivePhone = config.phone || '090 123 4567';
+  const effectiveAddress = config.address || '128 Đường Hoa, Phường 1, TP.HCM';
+  const effectiveHours = config.hours || '08:00 - 21:00 (Mỗi ngày)';
+  const effectiveFb = config.facebookUrl || 'https://facebook.com';
 
   const zaloRow = document.getElementById('contact-zalo').closest('li');
-  if (zaloHref) {
-    const zalo = document.getElementById('contact-zalo');
-    zalo.href = zaloHref;
-    zalo.textContent = config.zalo || 'Nhắn mình qua Zalo';
-    zalo.hidden = false;
-    zaloRow.hidden = false;
-    const heroZalo = document.getElementById('hero-zalo');
-    heroZalo.href = zaloHref;
-    heroZalo.hidden = false;
-  } else {
-    zaloRow.hidden = true;
-  }
+  const zalo = document.getElementById('contact-zalo');
+  zalo.href = zaloUrl(effectiveZalo) || '#';
+  zalo.textContent = effectiveZalo;
+  zalo.hidden = false;
+  zaloRow.hidden = false;
 
-  setText('contact-phone', config.phone);
-  setText('contact-address', config.address);
-  setText('contact-hours', config.hours);
+  const heroZalo = document.getElementById('hero-zalo');
+  heroZalo.href = zaloUrl(effectiveZalo) || '#';
+  heroZalo.hidden = false;
+
+  document.getElementById('contact-phone').textContent = effectivePhone;
+  document.getElementById('contact-address').textContent = effectiveAddress;
+  document.getElementById('contact-hours').textContent = effectiveHours;
 
   const facebook = document.getElementById('contact-facebook');
-  if (config.facebookUrl) {
-    facebook.href = config.facebookUrl;
-    facebook.hidden = false;
-  } else {
-    facebook.closest('li')?.setAttribute('hidden', '');
-  }
+  facebook.href = effectiveFb;
+  facebook.hidden = false;
+  facebook.closest('li').hidden = false;
 }
 
 function fillBanner() {
@@ -232,7 +223,6 @@ grid.addEventListener('click', async (event) => {
     const ok = await copyText(orderMessage(zaloButton.dataset.name));
     showToast(ok ? 'Đã chép tên mẫu — dán vào chat nhé' : 'Không chép được, bạn tự gõ tên mẫu nhé');
     if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
-    else showToast('Chưa có số Zalo. Bạn điền số trong js/config.js nhé.');
     return;
   }
 
