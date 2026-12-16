@@ -9,6 +9,7 @@ import {
   renderErrorState,
   renderBanner,
   renderModal,
+  renderOrderForm,
 } from '../js/render.js';
 
 const product = {
@@ -89,7 +90,7 @@ test('renderModal hiển thị giá và nút nhắn Zalo', () => {
   const html = renderModal(product);
   assert.ok(html.includes('350.000₫'));
   assert.ok(html.includes('400.000₫'));
-  assert.ok(html.includes('class="btn-zalo"'));
+  assert.ok(html.includes('class="btn-zalo btn-order"'));
   assert.ok(html.includes('data-name="Hoa hồng trắng sáp kèm quà tặng"'));
 });
 
@@ -103,4 +104,41 @@ test('renderModal escape HTML trong tên mẫu', () => {
   const html = renderModal({ ...product, name: '<b>x</b>' });
   assert.ok(!html.includes('<b>x</b>'));
   assert.ok(html.includes('&lt;b&gt;'));
+});
+
+test('renderOrderForm hiển thị tên mẫu đã chọn', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes('Hoa hồng trắng sáp kèm quà tặng'));
+});
+
+test('renderOrderForm có các trường bắt buộc họ tên và điện thoại', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes('name="fullName"'));
+  assert.ok(html.includes('name="phone"'));
+  assert.ok(html.includes('required'));
+});
+
+test('renderOrderForm có nút gửi và nút hủy', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes('type="submit"'));
+  assert.ok(html.includes('Gửi đơn hàng'));
+  assert.ok(html.includes('Hủy'));
+});
+
+test('renderOrderForm có ẩn mẫu đã chọn dưới dạng hidden input', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes('name="productName"'));
+  assert.ok(html.includes('value="Hoa hồng trắng sáp kèm quà tặng"'));
+});
+
+test('renderOrderForm escape HTML trong tên mẫu', () => {
+  const html = renderOrderForm({ ...product, name: '<b>x</b>' });
+  assert.ok(!html.includes('<b>x</b>'));
+  assert.ok(html.includes('&lt;b&gt;'));
+});
+
+test('renderOrderForm có aria-modal và role dialog', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes('role="dialog"'));
+  assert.ok(html.includes('aria-modal="true"'));
 });

@@ -12,6 +12,7 @@ import {
   renderErrorState,
   renderBanner,
   renderModal,
+  renderOrderForm,
 } from './render.js';
 import { isConfigured, listProducts } from './api.js';
 
@@ -26,6 +27,12 @@ modal.id = 'product-modal';
 modal.className = 'modal';
 modal.hidden = true;
 document.body.appendChild(modal);
+
+const orderModal = document.createElement('section');
+orderModal.id = 'order-modal';
+orderModal.className = 'modal';
+orderModal.hidden = true;
+document.body.appendChild(orderModal);
 
 let products = [];
 let currentCategory = ALL;
@@ -142,6 +149,59 @@ function closeModal() {
   document.body.style.overflow = '';
 }
 
+function openOrderForm(productId) {
+  const product = products.find((item) => item.id === productId);
+  if (!product) return;
+  orderModal.innerHTML = renderOrderForm(product);
+  orderModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+
+  const close = orderModal.querySelector('.modal-close');
+  if (close) close.addEventListener('click', closeOrderForm, { once: true });
+  orderModal.addEventListener('click', (event) => {
+    if (event.target === orderModal) closeOrderForm();
+  });
+
+  const form = orderModal.querySelector('.order-form');
+  form.addEventListener('submit', handleOrderSubmit, { once: true });
+
+  const onEscape = (event) => {
+    if (event.key === 'Escape') {
+      closeOrderForm();
+      document.removeEventListener('keydown', onEscape);
+    }
+  };
+  document.addEventListener('keydown', onEscape);
+}
+
+function closeOrderForm() {
+  orderModal.hidden = true;
+  orderModal.innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+async function handleOrderSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const productId = form.dataset.productId;
+  const product = products.find((item) => item.id === productId);
+  const fullName = form.fullName?.value?.trim() || '';
+  const phone = form.phone?.value?.trim() || '';
+  const message = form.message?.value?.trim() || '';
+
+  if (!fullName || !phone) {
+    showToast('Vui lòng điền họ tên và số điện thoại.');
+    return;
+  }
+
+  const msg = `Đặt mẫu: ${escapeHtml(product?.name ?? '')}\nTên: ${escapeHtml(fullName)}\nSĐT: ${escapeHtml(phone)}${message ? `\nLời nhắn: ${escapeHtml(message)}` : ''}`;
+  const ok = await copyText(msg);
+  showToast(ok ? 'Đã chép thông tin đơn hàng — dán vào chat Zalo nhé' : 'Không chép được, bạn tự sao chép nhé');
+
+  closeOrderForm();
+  if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
+}
+
 async function load() {
   grid.innerHTML = renderSkeleton(4);
   try {
@@ -166,14 +226,25 @@ filters.addEventListener('click', (event) => {
 });
 
 grid.addEventListener('click', async (event) => {
-  const button = event.target.closest('.btn-zalo');
-  if (button) {
-    const ok = await copyText(orderMessage(button.dataset.name));
+  // Nút Zalo trên card sản phẩm
+  const zaloButton = event.target.closest('.btn-zalo:not(.btn-order)');
+  if (zaloButton) {
+    const ok = await copyText(orderMessage(zaloButton.dataset.name));
     showToast(ok ? 'Đã chép tên mẫu — dán vào chat nhé' : 'Không chép được, bạn tự gõ tên mẫu nhé');
     if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
     else showToast('Chưa có số Zalo. Bạn điền số trong js/config.js nhé.');
     return;
   }
+
+  // Nút Gửi đơn đặt hàng trên modal xem chi tiết
+  const orderButton = event.target.closest('.btn-order');
+  if (orderButton) {
+    const card = event.target.closest('.card[data-id]');
+    if (card) openOrderForm(card.dataset.id);
+    return;
+  }
+
+  // Click vào card -> mở modal xem chi tiết
   const card = event.target.closest('.card[data-id]');
   if (card) openModal(card.dataset.id);
 });

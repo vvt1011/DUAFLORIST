@@ -67,6 +67,43 @@ export function renderBanner(text) {
   return `<div class="demo-banner" role="status">${escapeHtml(text)}</div>`;
 }
 
+export function renderOrderForm(product) {
+  const item = product ?? {};
+  const name = escapeHtml(item.name);
+  const category = escapeHtml(item.category);
+  const price = formatVnd(item.price) || 'Liên hệ';
+
+  return `<section class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title">
+    <button class="modal-close" type="button" aria-label="Đóng form đặt hàng">×</button>
+    <div class="modal-inner">
+      <div class="modal-body">
+        <h2 id="order-title" class="modal-name">Đặt mẫu hoa</h2>
+        <p class="order-product">${name} ${category ? `(${category})` : ''}</p>
+        <p class="order-price">${price}</p>
+        <form class="order-form" data-product-id="${escapeHtml(item.id ?? '')}" novalidate>
+          <input type="hidden" name="productName" value="${name}">
+          <div class="form-field">
+            <label for="order-fullName">Họ và tên <span class="required">*</span></label>
+            <input type="text" id="order-fullName" name="fullName" required maxlength="100">
+          </div>
+          <div class="form-field">
+            <label for="order-phone">Số điện thoại <span class="required">*</span></label>
+            <input type="tel" id="order-phone" name="phone" required maxlength="20" placeholder="090xxxxxxx">
+          </div>
+          <div class="form-field">
+            <label for="order-message">Lời nhắn (tùy chọn)</label>
+            <textarea id="order-message" name="message" rows="3" maxlength="500"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-cancel">Hủy</button>
+            <button type="submit" class="btn-submit">Gửi đơn hàng</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>`;
+}
+
 export function renderModal(product) {
   const item = product ?? {};
   const name = escapeHtml(item.name);
@@ -94,7 +131,7 @@ export function renderModal(product) {
         ${description ? `<p class="modal-description">${description}</p>` : ''}
         ${material ? `<p class="modal-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
         ${occasion ? `<p class="modal-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
-        <button class="btn-zalo" type="button" data-name="${name}">Nhắn Zalo để đặt mẫu này</button>
+        <button class="btn-zalo btn-order" type="button" data-name="${name}">Gửi đơn đặt hàng</button>
       </div>
     </div>
   </section>`;
