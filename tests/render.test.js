@@ -8,6 +8,7 @@ import {
   renderEmptyState,
   renderErrorState,
   renderBanner,
+  renderModal,
 } from '../js/render.js';
 
 const product = {
@@ -16,6 +17,9 @@ const product = {
   price: 350000,
   old_price: 400000,
   image_url: null,
+  description: 'Bó hoa hồng trắng làm từ sáp cao cấp, không héo, giữ ngọt ngào trong nhiều năm.',
+  material: 'Hoa sáp cao cấp',
+  occasion: 'Sinh nhật · Lễ tốt nghiệp',
 };
 
 test('renderCard hiện tên, giá, giá cũ và danh mục', () => {
@@ -71,4 +75,32 @@ test('renderBanner có role status', () => {
 
 test('escapeHtml thay ký tự nguy hiểm', () => {
   assert.equal(escapeHtml('<a href="x">&</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
+});
+
+test('renderModal hiển thị tên, mô tả, chất liệu và dịp tặng', () => {
+  const html = renderModal(product);
+  assert.ok(html.includes('Hoa hồng trắng sáp kèm quà tặng'));
+  assert.ok(html.includes('Hoa sáp'));
+  assert.ok(html.includes('Hoa sáp cao cấp'));
+  assert.ok(html.includes('Sinh nhật · Lễ tốt nghiệp'));
+});
+
+test('renderModal hiển thị giá và nút nhắn Zalo', () => {
+  const html = renderModal(product);
+  assert.ok(html.includes('350.000₫'));
+  assert.ok(html.includes('400.000₫'));
+  assert.ok(html.includes('class="btn-zalo"'));
+  assert.ok(html.includes('data-name="Hoa hồng trắng sáp kèm quà tặng"'));
+});
+
+test('renderModal có nút đóng và backdrop', () => {
+  const html = renderModal(product);
+  assert.ok(html.includes('aria-label="Đóng"') || html.includes('aria-label="Đóng cửa sổ chi tiết"'));
+  assert.ok(html.includes('class="modal-backdrop"') || html.includes('class="modal"'));
+});
+
+test('renderModal escape HTML trong tên mẫu', () => {
+  const html = renderModal({ ...product, name: '<b>x</b>' });
+  assert.ok(!html.includes('<b>x</b>'));
+  assert.ok(html.includes('&lt;b&gt;'));
 });

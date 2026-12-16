@@ -33,7 +33,7 @@ export function renderCard(product) {
     ? `<div class="card-media"><img src="${escapeHtml(item.image_url)}" alt="${name}" loading="lazy" decoding="async"></div>`
     : `<div class="card-media card-placeholder" data-placeholder="true">${FLOWER_SVG}<span>Ảnh đang cập nhật</span></div>`;
 
-  return `<article class="card">
+  return `<article class="card" data-id="${escapeHtml(item.id ?? '')}">
     ${media}
     <div class="card-body">
       ${category ? `<p class="card-category">${category}</p>` : ''}
@@ -65,4 +65,37 @@ export function renderErrorState(message) {
 
 export function renderBanner(text) {
   return `<div class="demo-banner" role="status">${escapeHtml(text)}</div>`;
+}
+
+export function renderModal(product) {
+  const item = product ?? {};
+  const name = escapeHtml(item.name);
+  const category = escapeHtml(item.category);
+  const price = formatVnd(item.price) || 'Liên hệ';
+  const oldPrice = item.old_price !== null && item.old_price !== undefined && item.old_price !== ''
+    ? formatVnd(item.old_price)
+    : '';
+  const description = escapeHtml(item.description || '');
+  const material = escapeHtml(item.material || '');
+  const occasion = escapeHtml(item.occasion || '');
+
+  const media = item.image_url
+    ? `<div class="modal-media"><img src="${escapeHtml(item.image_url)}" alt="${name}" loading="lazy" decoding="async"></div>`
+    : `<div class="modal-media card-placeholder" data-placeholder="true">${FLOWER_SVG}<span>Ảnh đang cập nhật</span></div>`;
+
+  return `<section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" type="button" aria-label="Đóng cửa sổ chi tiết">×</button>
+    <div class="modal-inner">
+      ${media}
+      <div class="modal-body">
+        <h2 id="modal-title" class="modal-name">${name}</h2>
+        ${category ? `<p class="modal-category">${category}</p>` : ''}
+        <p class="modal-price">${oldPrice ? `<del>${escapeHtml(oldPrice)}</del>` : ''}<strong>${escapeHtml(price)}</strong></p>
+        ${description ? `<p class="modal-description">${description}</p>` : ''}
+        ${material ? `<p class="modal-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
+        ${occasion ? `<p class="modal-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
+        <button class="btn-zalo" type="button" data-name="${name}">Nhắn Zalo để đặt mẫu này</button>
+      </div>
+    </div>
+  </section>`;
 }

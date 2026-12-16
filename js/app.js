@@ -11,6 +11,7 @@ import {
   renderEmptyState,
   renderErrorState,
   renderBanner,
+  renderModal,
 } from './render.js';
 import { isConfigured, listProducts } from './api.js';
 
@@ -19,6 +20,12 @@ const filters = document.getElementById('filters');
 const banner = document.getElementById('banner');
 const toast = document.getElementById('toast');
 const zaloHref = zaloUrl(config.zalo);
+
+const modal = document.createElement('section');
+modal.id = 'product-modal';
+modal.className = 'modal';
+modal.hidden = true;
+document.body.appendChild(modal);
 
 let products = [];
 let currentCategory = ALL;
@@ -109,6 +116,32 @@ function renderGrid() {
   grid.innerHTML = shown.length ? shown.map(renderCard).join('') : renderEmptyState();
 }
 
+function openModal(productId) {
+  const product = products.find((item) => item.id === productId);
+  if (!product) return;
+  modal.innerHTML = renderModal(product);
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const close = modal.querySelector('.modal-close');
+  if (close) close.addEventListener('click', closeModal, { once: true });
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) closeModal();
+  });
+  const onEscape = (event) => {
+    if (event.key === 'Escape') {
+      closeModal();
+      document.removeEventListener('keydown', onEscape);
+    }
+  };
+  document.addEventListener('keydown', onEscape);
+}
+
+function closeModal() {
+  modal.hidden = true;
+  modal.innerHTML = '';
+  document.body.style.overflow = '';
+}
+
 async function load() {
   grid.innerHTML = renderSkeleton(4);
   try {
@@ -134,11 +167,15 @@ filters.addEventListener('click', (event) => {
 
 grid.addEventListener('click', async (event) => {
   const button = event.target.closest('.btn-zalo');
-  if (!button) return;
-  const ok = await copyText(orderMessage(button.dataset.name));
-  showToast(ok ? 'Đã chép tên mẫu — dán vào chat nhé' : 'Không chép được, bạn tự gõ tên mẫu nhé');
-  if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
-  else showToast('Chưa có số Zalo. Bạn điền số trong js/config.js nhé.');
+  if (button) {
+    const ok = await copyText(orderMessage(button.dataset.name));
+    showToast(ok ? 'Đã chép tên mẫu — dán vào chat nhé' : 'Không chép được, bạn tự gõ tên mẫu nhé');
+    if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
+    else showToast('Chưa có số Zalo. Bạn điền số trong js/config.js nhé.');
+    return;
+  }
+  const card = event.target.closest('.card[data-id]');
+  if (card) openModal(card.dataset.id);
 });
 
 grid.addEventListener('error', (event) => {
