@@ -87,5 +87,16 @@
   </main>
 
   <script type="module" src="js/admin.js"></script>
+  <script>
+    // Trang quản trị là mục vào qua login.html.
+    // Nếu mở trực tiếp admin.html mà chưa qua login, quay về trang chọn vai trò.
+    (function () {
+      const fromLogin = sessionStorage.getItem('admin-from-login');
+      sessionStorage.removeItem('admin-from-login');
+      if (!fromLogin) {
+        window.location.replace('login.html');
+      }
+    })();
+  </script>
 </body>
 </html>

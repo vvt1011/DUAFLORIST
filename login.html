@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"content="Đăng nhập Dureka Florist — khách hàng hoặc quản trị viên">
+  <title>Đăng nhập — Dứa Florist</title>
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+  <div class="login-page">
+    <header class="login-header">
+      <p class="login-kicker">Tiệm Hoa Của Dứa</p>
+      <h1>Chào bạn</h1>
+      <p>Bạn muốn vào ở tư cách nào?</p>
+    </header>
+
+    <div class="login-roles" id="roles">
+      <a class="role-card customer" id="role-customer" href="#">
+        <span class="role-icon">🌸</span>
+        <span>Khách hàng</span>
+        <span class="role-arrow">›</span>
+      </a>
+      <button class="role-card admin" id="role-admin" type="button">
+        <span class="role-icon">🔧</span>
+        <span>Quản trị viên</span>
+        <span class="role-arrow">›</span>
+      </button>
+    </div>
+
+    <div class="login-form-wrap" id="form-wrap" hidden>
+      <button class="btn-back" id="btn-back" type="button">← Quay lại</button>
+      <form class="login-form" id="admin-login-form">
+        <h2>Đăng nhập quản trị</h2>
+        <p>Nhập tài khoản quản trị viên của tiệm.</p>
+        <div class="form-field">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" required autocomplete="username">
+          <p id="login-error" class="form-error" role="alert"></p>
+        </div>
+        <div class="form-field">
+          <label for="login-password">Mật khẩu</label>
+          <input type="password" id="login-password" required autocomplete="current-password">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-back" id="btn-cancel">Huỷ</button>
+          <button type="submit" class="btn-login" id="btn-login">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>
