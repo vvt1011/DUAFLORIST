@@ -309,11 +309,15 @@ xếp; tìm kiếm; đếm lượt xem; đa ngôn ngữ; SEO nâng cao; thông b
 - `node --check` cho 11 file JS/mjs: không lỗi cú pháp.
 - `npm start` → `http://localhost:4173/`: trả 200; các file CSS/JS trả 200.
 - Chrome headless chụp màn hình ở 500px và 1280px: banner vàng, 4 khung ảnh chờ, 3 chip lọc,
-  lưới 4 cột trên máy tính / 2 cột trên điện thoại, không tràn ngang.
+  lưới 4 cột trên máy tính, không tràn ngang.
+- Điều khiển trình duyệt thật qua CDP ở 360px: 2 cột (158px + 158px), `scrollWidth -
+  clientWidth = 0` (không tràn ngang), banner tự xuống dòng, tiêu đề vừa khung 328px.
+- CDP ở 1280px: bấm chip "Hoa sáp" còn đúng 2 mẫu, bấm "Tất cả" lại thành 4; 4 nút Zalo;
+  banner đúng nội dung; không tràn ngang.
 - `admin.html`: hiện đúng khung "Chưa nối Supabase", không hiện form đăng nhập.
 - **Chưa kiểm chứng được** (cần project Supabase thật): đăng nhập, RLS, upload/nén ảnh, xoá
   kèm file ảnh, trạng thái lỗi mạng khi đã nối Supabase. Mục 9 và 10 vẫn là checklist hướng
   dẫn trong `SETUP.md`, chưa phải kết quả đã chạy.
 
-Ghi chú: headless Chrome có chiều rộng tối thiểu 500px nên chụp ở 390px bị cắt; đã kiểm tra
-bằng 500px và quy tắc media query `@media (max-width: 480px)`.
+Ghi chú: headless Chrome có chiều rộng tối thiểu 500px nên chụp ảnh ở 390px bị cắt; đã dùng
+CDP `Emulation.setDeviceMetricsOverride` để kiểm tra đúng 360px thay vì chỉ dựa vào media query.
