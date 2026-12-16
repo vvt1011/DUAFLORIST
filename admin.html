@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản trị — Dứa Florist</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <div>
+      <h1>Quản trị Dứa Florist</h1>
+      <p>Thêm, sửa, ẩn mẫu hoa và upload ảnh.</p>
+    </div>
+    <a href="index.html" class="link-back">← Xem trang khách</a>
+  </header>
+
+  <main class="admin-main">
+    <section id="setup-notice" class="panel" hidden>
+      <h2>Chưa nối Supabase</h2>
+      <p>Mở file <code>SETUP.md</code> và làm theo các bước: tạo project Supabase, chạy
+        <code>supabase/schema.sql</code>, tạo tài khoản quản trị rồi điền URL và anon key
+        vào <code>js/config.js</code>. Sau đó mở lại trang này.</p>
+      <p class="muted">Trang khách vẫn xem được các mẫu hoa mẫu trong lúc chờ.</p>
+    </section>
+
+    <section id="login" class="panel narrow" hidden>
+      <h2>Đăng nhập</h2>
+      <form id="login-form">
+        <label>Email<input type="email" id="login-email" required autocomplete="username"></label>
+        <label>Mật khẩu<input type="password" id="login-password" required autocomplete="current-password"></label>
+        <p id="login-error" class="error" role="alert"></p>
+        <button type="submit" class="btn-primary">Đăng nhập</button>
+      </form>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="toolbar">
+        <button type="button" id="btn-add" class="btn-primary">+ Thêm mẫu hoa</button>
+        <button type="button" id="btn-logout" class="btn-quiet">Đăng xuất</button>
+      </div>
+      <p id="admin-message" class="message" role="status"></p>
+
+      <section class="panel">
+        <h2>Danh sách mẫu hoa</h2>
+        <div id="admin-list" class="admin-list">Đang tải…</div>
+      </section>
+
+      <section id="form-section" class="panel" hidden>
+        <h2 id="form-title">Thêm mẫu hoa</h2>
+        <form id="product-form">
+          <input type="hidden" id="field-id">
+          <label>Tên mẫu hoa<input type="text" id="field-name" required maxlength="120"></label>
+          <p id="error-name" class="error"></p>
+
+          <label>Danh mục
+            <input type="text" id="field-category" list="category-options" placeholder="Hoa sáp">
+            <datalist id="category-options">
+              <option value="Hoa sáp"></option>
+              <option value="Hoa lụa"></option>
+              <option value="Hoa tươi"></option>
+            </datalist>
+          </label>
+
+          <label>Giá bán (VNĐ)<input type="number" id="field-price" min="0" step="1" inputmode="numeric"></label>
+          <span id="price-preview" class="hint"></span>
+          <p id="error-price" class="error"></p>
+
+          <label>Giá cũ (không bắt buộc)<input type="number" id="field-old-price" min="0" step="1" inputmode="numeric"></label>
+          <p id="error-oldPrice" class="error"></p>
+
+          <label>Mô tả<textarea id="field-description" rows="3"></textarea></label>
+
+          <label>Ảnh mẫu hoa<input type="file" id="field-image" accept="image/*"></label>
+          <img id="image-preview" alt="Ảnh xem trước" hidden>
+
+          <label class="checkbox"><input type="checkbox" id="field-visible" checked> Hiện trên trang khách</label>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-save" class="btn-primary">Lưu mẫu hoa</button>
+            <button type="button" id="btn-cancel" class="btn-quiet"> Huỷ</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
