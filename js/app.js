@@ -217,16 +217,15 @@ filters.addEventListener('click', (event) => {
 });
 
 grid.addEventListener('click', async (event) => {
-  // Nút Zalo trên card sản phẩm
+  // Nút Zalo trên card sản phẩm -> hiện form điền thông tin trước
   const zaloButton = event.target.closest('.btn-zalo:not(.btn-order)');
   if (zaloButton) {
-    const ok = await copyText(orderMessage(zaloButton.dataset.name));
-    showToast(ok ? 'Đã chép tên mẫu — dán vào chat nhé' : 'Không chép được, bạn tự gõ tên mẫu nhé');
-    if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
+    const card = event.target.closest('.card[data-id]');
+    if (card) openOrderForm(card.dataset.id);
     return;
   }
 
-  // Nút Gửi đơn đặt hàng trên modal xem chi tiết
+  // Nút Gửi đơn đặt hàng trên modal xem chi tiết -> hiện form điền thông tin
   const orderButton = event.target.closest('.btn-order');
   if (orderButton) {
     const card = event.target.closest('.card[data-id]');
