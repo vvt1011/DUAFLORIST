@@ -58,14 +58,18 @@ function fillContact() {
     node.textContent = label ? `${label}: ${value}` : value;
   };
 
+  const zaloRow = document.getElementById('contact-zalo').closest('li');
   if (zaloHref) {
     const zalo = document.getElementById('contact-zalo');
     zalo.href = zaloHref;
-    zalo.textContent = config.zalo;
+    zalo.textContent = config.zalo || 'Nhắn mình qua Zalo';
     zalo.hidden = false;
+    zaloRow.hidden = false;
     const heroZalo = document.getElementById('hero-zalo');
     heroZalo.href = zaloHref;
     heroZalo.hidden = false;
+  } else {
+    zaloRow.hidden = true;
   }
 
   setText('contact-phone', config.phone);
@@ -136,6 +140,16 @@ grid.addEventListener('click', async (event) => {
   if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
   else showToast('Chưa có số Zalo. Bạn điền số trong js/config.js nhé.');
 });
+
+grid.addEventListener('error', (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const media = img.closest('.card-media');
+  if (!media || media.dataset.placeholder) return;
+  media.classList.add('card-placeholder');
+  media.dataset.placeholder = 'true';
+  img.replaceWith(Object.assign(document.createElement('span'), { textContent: 'Ảnh đang cập nhật' }));
+}, true);
 
 fillContact();
 fillBanner();
