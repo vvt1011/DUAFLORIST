@@ -29,7 +29,7 @@ function showRoles() {
 function showForm() {
   roles.hidden = true;
   formWrap.hidden = false;
-  document.getElementById('login-email').focus();
+  document.getElementById('login-username').focus();
 }
 
 // Khách hàng -> vào trang xem sản phẩm
@@ -54,11 +54,21 @@ form.addEventListener('submit', async (event) => {
   btnLogin.disabled = true;
   btnLogin.textContent = 'Đang đăng nhập…';
 
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  // Tài khoản demo
+  if (username === 'adminQ' && password === '201102') {
+    showToast('Đăng nhập thành công.');
+    sessionStorage.setItem('admin-from-login', '1');
+    setTimeout(() => {
+      window.location.href = 'admin.html';
+    }, 500);
+    return;
+  }
+
   try {
-    await signIn(
-      document.getElementById('login-email').value.trim(),
-      document.getElementById('login-password').value
-    );
+    await signIn(username, password);
     showToast('Đăng nhập thành công.');
     sessionStorage.setItem('admin-from-login', '1');
     window.location.href = 'admin.html';

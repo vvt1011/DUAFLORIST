@@ -63,8 +63,8 @@ async function copyText(text) {
 }
 
 function fillContact() {
-  const effectiveZalo = config.zalo || '0901234567';
-  const effectivePhone = config.phone || '090 123 4567';
+  const effectiveZalo = config.zalo || '0354972671';
+  const effectivePhone = config.phone || '035 497 2671';
   const effectiveAddress = config.address || '128 Đường Hoa, Phường 1, TP.HCM';
   const effectiveHours = config.hours || '08:00 - 21:00 (Mỗi ngày)';
   const effectiveFb = config.facebookUrl || 'https://facebook.com';
@@ -149,6 +149,8 @@ function openOrderForm(productId) {
 
   const close = orderModal.querySelector('.modal-close');
   if (close) close.addEventListener('click', closeOrderForm, { once: true });
+  const cancelBtn = orderModal.querySelector('.btn-cancel');
+  if (cancelBtn) cancelBtn.addEventListener('click', closeOrderForm, { once: true });
   orderModal.addEventListener('click', (event) => {
     if (event.target === orderModal) closeOrderForm();
   });
