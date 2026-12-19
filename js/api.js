@@ -2,6 +2,7 @@
 // nên chế độ xem dữ liệu mẫu chạy được mà không cần mạng.
 
 import { config } from './config.js';
+import { flowerMeanings } from './meanings.js';
 import { compressImage } from './image.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -66,6 +67,153 @@ export async function createProduct(row) {
 export async function updateProduct(id, patch) {
   const db = await getClient();
   return unwrap(await db.from('products').update(patch).eq('id', id).select().single());
+}
+
+// ---------- Ý nghĩa hoa (cẩm nang) ----------
+
+const MEANING_COLUMNS = 'id,type,name,image_url,meaning,created_at';
+const MEANING_STORAGE_KEY = 'duaflorist_meanings';
+
+function getStoredMeanings() {
+  try {
+    const data = localStorage.getItem(MEANING_STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredMeanings(arr) {
+  localStorage.setItem(MEANING_STORAGE_KEY, JSON.stringify(arr));
+}
+
+function seedStoredMeanings() {
+  const stored = getStoredMeanings();
+  if (stored) return stored;
+  // Seed từ dữ liệu tĩnh nếu chưa có gì trong localStorage
+  const seed = (flowerMeanings ?? []).map((m, i) => ({
+    id: `seed-${i}`,
+    type: m.type,
+    name: m.name,
+    image_url: m.image_url ?? m.image,
+    meaning: m.meaning,
+    created_at: new Date().toISOString(),
+  }));
+  setStoredMeanings(seed);
+  return seed;
+}
+
+export async function listMeanings() {
+  // Nếu chưa cấu hình Supabase → dùng localStorage luôn
+  if (!isConfigured()) {
+    return seedStoredMeanings();
+  }
+
+  try {
+    const db = await getClient();
+    const result = await db.from('meanings').select(MEANING_COLUMNS).order('type', { ascending: true }).order('name', { ascending: true });
+    if (!result.error && result.data) {
+      // Đồng bộ vào localStorage để lần sau offline vẫn xem được
+      setStoredMeanings(result.data);
+      return result.data;
+    }
+    // 403/401/RLS lỗi → fallback localStorage
+    if (result.error && (result.error.code === '42501' || result.error.status === 403 || result.error.status === 401 || result.error.message?.includes('403') || result.error.message?.includes('401'))) {
+      console.warn('[Supabase] 403/401 → fallback localStorage');
+      return seedStoredMeanings();
+    }
+    throw new Error(result.error?.message || 'Không tải được ý nghĩa');
+  } catch (e) {
+    console.warn('[Supabase] error → fallback localStorage:', e.message);
+    return seedStoredMeanings();
+  }
+}
+
+export async function createMeaning(row) {
+  const stored = seedStoredMeanings();
+  const newItem = { id: crypto.randomUUID(), ...row, created_at: new Date().toISOString() };
+
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      const result = await db.from('meanings').insert(row).select().single();
+      if (!result.error && result.data) {
+        setStoredMeanings([...stored.filter((m) => m.id !== newItem.id), result.data]);
+        return result.data;
+      }
+      if (result.error && (result.error.status === 403 || result.error.status === 401 || result.error.code === '42501')) {
+        setStoredMeanings([...stored, newItem]);
+        return newItem;
+      }
+      throw new Error(result.error?.message || 'Tạo ý nghĩa thất bại');
+    } catch (e) {
+      console.warn('[Supabase] create meaning error → fallback localStorage:', e.message);
+      setStoredMeanings([...stored, newItem]);
+      return newItem;
+    }
+  }
+
+  setStoredMeanings([...stored, newItem]);
+  return newItem;
+}
+
+export async function updateMeaning(id, patch) {
+  const stored = seedStoredMeanings();
+  const updated = stored.map((m) => (m.id === id ? { ...m, ...patch } : m));
+
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      const result = await db.from('meanings').update(patch).eq('id', id).select().single();
+      if (!result.error && result.data) {
+        setStoredMeanings(updated);
+        return result.data;
+      }
+      if (result.error && (result.error.status === 403 || result.error.status === 401 || result.error.code === '42501')) {
+        setStoredMeanings(updated);
+        return updated.find((m) => m.id === id);
+      }
+      throw new Error(result.error?.message || 'Sửa ý nghĩa thất bại');
+    } catch (e) {
+      console.warn('[Supabase] update meaning error → fallback localStorage:', e.message);
+      setStoredMeanings(updated);
+      return updated.find((m) => m.id === id);
+    }
+  }
+
+  setStoredMeanings(updated);
+  return updated.find((m) => m.id === id);
+}
+
+export async function deleteMeaning(id) {
+  const stored = seedStoredMeanings();
+  const remaining = stored.filter((m) => m.id !== id);
+
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      const result = await db.from('meanings').delete().eq('id', id);
+      if (!result.error) {
+        setStoredMeanings(remaining);
+        return;
+      }
+      if (result.error && (result.error.status === 403 || result.error.status === 401 || result.error.code === '42501')) {
+        setStoredMeanings(remaining);
+        return;
+      }
+      throw new Error(result.error?.message || 'Xoá ý nghĩa thất bại');
+    } catch (e) {
+      console.warn('[Supabase] delete meaning error → fallback localStorage:', e.message);
+      setStoredMeanings(remaining);
+      return;
+    }
+  }
+
+  setStoredMeanings(remaining);
+}
+
+export async function uploadMeaningImage(file) {
+  return uploadImage(file);
 }
 
 export async function deleteProduct(row) {

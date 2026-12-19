@@ -1,0 +1,146 @@
+/* Theme Giáng sinh — nạp sau main.css.
+   Chỉ đổi background của body, card mẫu và hiệu ứng hạt tuyết khi click card.
+   Muốn tắt theme: xoá dòng <link> trong index.html. */
+
+body {
+  background-color: #fff7f5;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, .95) 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .75) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 18% 12%, rgba(190, 45, 65, .08), transparent 38%),
+    radial-gradient(circle at 82% 68%, rgba(35, 110, 75, .09), transparent 42%),
+    linear-gradient(160deg, #fffaf8, #fdf1f0);
+  background-size: 140px 140px, 210px 210px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+  animation: fadeIn .7s ease-in-out, christmasSnowDrift 24s linear infinite;
+}
+
+@keyframes christmasSnowDrift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 140px, 0 210px, 0 0, 0 0, 0 0; }
+}
+
+.card {
+  border-color: rgba(178, 52, 68, .18);
+  background: linear-gradient(180deg, #fffdfb, #fff 65%);
+  box-shadow: 0 6px 18px rgba(120, 40, 55, .08);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    90deg,
+    #b83246 0 12px,
+    #fff 12px 24px,
+    #2f7d55 24px 36px,
+    #fff 36px 48px
+  );
+  opacity: .85;
+}
+
+.card::after {
+  content: "❄";
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  z-index: 2;
+  font-size: 15px;
+  line-height: 1;
+  color: rgba(255, 255, 255, .92);
+  text-shadow: 0 1px 3px rgba(120, 40, 55, .4);
+  pointer-events: none;
+}
+
+.card:hover { box-shadow: 0 12px 26px rgba(120, 40, 55, .16); }
+.card:hover .card-media img { transform: scale(1.06); }
+.card-category { background: rgba(47, 125, 85, .12); color: #2f7d55; }
+.card-price strong { background: rgba(184, 50, 70, .12); }
+.btn-zalo { background: linear-gradient(135deg, #2f7d55, #246847); }
+
+#christmas-effects {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas-sparkle {
+  position: absolute;
+  left: var(--sparkle-x);
+  top: var(--sparkle-y);
+  font-size: var(--sparkle-size);
+  line-height: 1;
+  opacity: 0;
+  color: #b83246;
+  text-shadow: 0 1px 5px rgba(255, 255, 255, .95);
+  animation: christmasSparkle .9s ease-out var(--sparkle-delay) forwards;
+}
+
+@keyframes christmasSparkle {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-25deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -160%) scale(1.15) rotate(120deg); }
+}
+
+.christmas-greeting {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #fff, #fff5f7);
+  border: 2px solid #b83246;
+  border-radius: 16px;
+  padding: 16px 24px;
+  box-shadow: 0 10px 30px rgba(120, 40, 55, 0.25);
+  z-index: 300;
+  animation: greetingPop 2.5s ease-in-out forwards;
+  pointer-events: none;
+  text-align: center;
+}
+
+.greeting-content h3 {
+  font-size: 16px;
+  color: #b83246;
+  margin-bottom: 4px;
+}
+
+.greeting-content p {
+  font-size: 13px;
+  color: #4a3f3e;
+  margin: 0;
+}
+
+@keyframes greetingPop {
+  0% { opacity: 0; transform: translate(-50%, -20px) scale(0.9); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+}
+
+.christmas-santa {
+  position: absolute;
+  top: 10px;
+  right: 10%;
+  font-size: 40px;
+  animation: santaBob 3s ease-in-out infinite;
+}
+
+@keyframes santaBob {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+.christmas-decor-side {
+  position: fixed;
+  bottom: 20px;
+  font-size: 60px;
+  z-index: 100;
+  pointer-events: none;
+}
+.christmas-decor-left { left: 20px; }
+.christmas-decor-right { right: 20px; }

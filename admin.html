@@ -38,6 +38,7 @@
     <section id="panel" hidden>
       <div class="toolbar">
         <button type="button" id="btn-add" class="btn-primary">+ Thêm mẫu hoa</button>
+        <button type="button" id="btn-add-meaning" class="btn-primary">+ Thêm ý nghĩa hoa</button>
         <button type="button" id="btn-logout" class="btn-quiet">Đăng xuất</button>
       </div>
       <p id="admin-message" class="message" role="status"></p>
@@ -45,6 +46,11 @@
       <section class="panel">
         <h2>Danh sách mẫu hoa</h2>
         <div id="admin-list" class="admin-list">Đang tải…</div>
+      </section>
+
+      <section class="panel">
+        <h2>Danh sách ý nghĩa hoa</h2>
+        <div id="meaning-list" class="admin-list">Đang tải…</div>
       </section>
 
       <section id="form-section" class="panel" hidden>
@@ -83,20 +89,40 @@
           </div>
         </form>
       </section>
+
+      <section id="meaning-form-section" class="panel" hidden>
+        <h2 id="meaning-form-title">Thêm ý nghĩa hoa</h2>
+        <form id="meaning-form">
+          <input type="hidden" id="meaning-field-id">
+          <label>Loại hoa
+            <select id="meaning-field-type" required>
+              <option value="hoa-tuoi">Hoa tươi</option>
+              <option value="hoa-sap">Hoa sáp</option>
+              <option value="hoa-lua">Hoa lụa</option>
+            </select>
+          </label>
+          <p id="error-meaning-type" class="error"></p>
+
+          <label>Tên loài hoa<input type="text" id="meaning-field-name" required maxlength="120"></label>
+          <p id="error-meaning-name" class="error"></p>
+
+          <label>Ảnh minh họa<input type="file" id="meaning-field-image" accept="image/*"></label>
+          <img id="meaning-image-preview" alt="Ảnh xem trước" hidden>
+
+          <label>Ý nghĩa<textarea id="meaning-field-meaning" rows="4" required></textarea></label>
+          <p id="error-meaning-meaning" class="error"></p>
+
+          <div class="form-actions">
+            <button type="submit" id="meaning-btn-save" class="btn-primary">Lưu ý nghĩa hoa</button>
+            <button type="button" id="meaning-btn-cancel" class="btn-quiet"> Huỷ</button>
+          </div>
+        </form>
+      </section>
     </section>
   </main>
 
-  <script type="module" src="js/admin.js"></script>
-  <script>
-    // Trang quản trị là mục vào qua login.html.
-    // Nếu mở trực tiếp admin.html mà chưa qua login, quay về trang chọn vai trò.
-    (function () {
-      const fromLogin = sessionStorage.getItem('admin-from-login');
-      sessionStorage.removeItem('admin-from-login');
-      if (!fromLogin) {
-        window.location.replace('login.html');
-      }
-    })();
-  </script>
+   <script type="module" src="js/admin.js"></script>
+
+ 
 </body>
 </html>

@@ -26,8 +26,12 @@ export function renderCard(product) {
   const category = escapeHtml(item.category);
   const price = formatVnd(item.price) || 'Liên hệ';
   const oldPrice = item.old_price !== null && item.old_price !== undefined && item.old_price !== ''
+  
     ? formatVnd(item.old_price)
     : '';
+  const description = escapeHtml(item.description || '');
+  const material = escapeHtml(item.material || '');
+  const occasion = escapeHtml(item.occasion || '');
 
   const media = item.image_url
     ? `<div class="card-media"><img src="${escapeHtml(item.image_url)}" alt="${name}" loading="lazy" decoding="async"></div>`
@@ -39,6 +43,9 @@ export function renderCard(product) {
       ${category ? `<p class="card-category">${category}</p>` : ''}
       <h3 class="card-name">${name}</h3>
       <p class="card-price">${oldPrice ? `<del>${escapeHtml(oldPrice)}</del>` : ''}<strong>${escapeHtml(price)}</strong></p>
+      ${description ? `<p class="card-description">${description}</p>` : ''}
+      ${material ? `<p class="card-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
+      ${occasion ? `<p class="card-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
       <button class="btn-zalo" type="button" data-name="${name}">Nhắn Zalo để đặt</button>
     </div>
   </article>`;
@@ -72,6 +79,12 @@ export function renderOrderForm(product) {
   const name = escapeHtml(item.name);
   const category = escapeHtml(item.category);
   const price = formatVnd(item.price) || 'Liên hệ';
+  const oldPrice = item.old_price !== null && item.old_price !== undefined && item.old_price !== ''
+    ? formatVnd(item.old_price)
+    : '';
+  const description = escapeHtml(item.description || '');
+  const material = escapeHtml(item.material || '');
+  const occasion = escapeHtml(item.occasion || '');
 
   return `<section class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title">
     <button class="modal-close" type="button" aria-label="Đóng form đặt hàng">×</button>
@@ -79,7 +92,10 @@ export function renderOrderForm(product) {
       <div class="modal-body">
         <h2 id="order-title" class="modal-name">Đặt mẫu hoa</h2>
         <p class="order-product">${name} ${category ? `(${category})` : ''}</p>
-        <p class="order-price">${price}</p>
+        <p class="order-price">${oldPrice ? `<del>${escapeHtml(oldPrice)}</del> ` : ''}<strong>${escapeHtml(price)}</strong></p>
+        ${description ? `<p class="order-description">${description}</p>` : ''}
+        ${material ? `<p class="order-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
+        ${occasion ? `<p class="order-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
         <form class="order-form" data-product-id="${escapeHtml(item.id ?? '')}" novalidate>
           <input type="hidden" name="productName" value="${name}">
           <div class="form-field">
@@ -89,6 +105,10 @@ export function renderOrderForm(product) {
           <div class="form-field">
             <label for="order-phone">Số điện thoại <span class="required">*</span></label>
             <input type="tel" id="order-phone" name="phone" required maxlength="20" placeholder="090xxxxxxx">
+          </div>
+          <div class="form-field">
+            <label for="address">Địa Chỉ<span class="required">*</span></label>
+            <input type="text" id="order-address" name="address" required maxlength="100" placeholder="Nhập địa chỉ của bạn">
           </div>
           <div class="form-field">
             <label for="order-message">Lời nhắn (tùy chọn)</label>
@@ -131,7 +151,8 @@ export function renderModal(product) {
         ${description ? `<p class="modal-description">${description}</p>` : ''}
         ${material ? `<p class="modal-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
         ${occasion ? `<p class="modal-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
-        <button class="btn-zalo btn-order" type="button" data-name="${name}">Gửi đơn đặt hàng</button>
+        <button class="btn-zalo btn-order-hint" type="button" data-name="${name}">Gửi đơn đặt hàng</button>
+        <p class="order-hint">Vui lòng bấm nút "Nhắn Zalo để đặt" ở sản phẩm để điền thông tin đặt hàng.</p>
       </div>
     </div>
   </section>`;

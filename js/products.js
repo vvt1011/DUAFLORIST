@@ -23,3 +23,16 @@ export function filterProducts(list, category) {
   const wanted = String(category).trim();
   return (list ?? []).filter((item) => String(item.category ?? '').trim() === wanted);
 }
+
+export function paginate(list, page, perPage) {
+  const items = list ?? [];
+  const size = Number.isInteger(perPage) && perPage > 0 ? perPage : items.length || 1;
+  const totalPages = Math.max(1, Math.ceil(items.length / size));
+  const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+  const start = (safePage - 1) * size;
+  return {
+    items: items.slice(start, start + size),
+    totalPages,
+    page: safePage,
+  };
+}

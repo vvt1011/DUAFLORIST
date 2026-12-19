@@ -1,79 +1,52 @@
--- Dán toàn bộ nội dung này vào Supabase Dashboard > SQL Editor > New query > Run.
--- Chạy một lần. Chạy lại cũng được (các policy được tạo lại, dữ liệu seed không nhân đôi).
+-- ============================================================
+-- SCHEMA: Bảng ý nghĩa hoa (cẩm nang) + RLS policies
+-- Chạy 1 lần tại Supabase Dashboard > SQL Editor > Run.
+-- Nếu đã chạy trước và bị lỗi, hãy chạy lại (drop table sẽ xóa sạch).
+-- ============================================================
 
-create extension if not exists pgcrypto;
+-- 1. Xóa bảng meanings cũ (n tồn tại) kèm ràng buộc
+drop table if exists public.meanings cascade;
 
-create table if not exists public.products (
+-- 2. Tạo bảng meanings mới
+create table if not exists public.meanings (
   id          uuid primary key default gen_random_uuid(),
+  type        text not null,
   name        text not null,
-  category    text not null default 'Hoa sáp',
-  price       integer not null check (price >= 0),
-  old_price   integer check (old_price is null or old_price >= 0),
-  description text,
   image_url   text,
-  image_path  text,
-  is_visible  boolean not null default true,
+  meaning     text not null,
   created_at  timestamptz not null default now()
 );
 
-comment on column public.products.price is 'Giá bán, số nguyên VND';
-comment on column public.products.old_price is 'Giá cũ để gạch ngang, có thể trống';
-comment on column public.products.image_path is 'Đường dẫn file trong bucket products, dùng khi xoá ảnh';
+-- 3. Bật Row Level Security
+alter table public.meanings enable row level security;
 
-alter table public.products enable row level security;
+-- 4. Policy: Khách (anon + authenticated) đều được SELECT (đọc)
+--    Lệnh này là gốc rễ giải quyết 403 cho phép truy cập API meanings
+create policy "Meanings select all" on public.meanings for select using (true);
 
-drop policy if exists "Khách xem mẫu đang hiện" on public.products;
-create policy "Khách xem mẫu đang hiện"
-  on public.products for select
-  using (is_visible = true);
+-- 5. Policy: Chỉ authenticated (đã login Supabase) mới được INSERT/SAVE
+create policy "Meanings insert authenticated" on public.meanings for insert with check (auth.role() = 'authenticated');
 
-drop policy if exists "Quản trị thêm mẫu" on public.products;
-create policy "Quản trị thêm mẫu"
-  on public.products for insert
-  with check (auth.role() = 'authenticated');
+-- 6. Policy: Chỉ authenticated được UPDATE (sửa)
+create policy "Meanings update authenticated" on public.meanings for update using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 
-drop policy if exists "Quản trị sửa mẫu" on public.products;
-create policy "Quản trị sửa mẫu"
-  on public.products for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+-- 7. Policy: Chỉ authenticated được DELETE (xoá)
+create policy "Meanings delete authenticated" on public.meanings for delete using (auth.role() = 'authenticated');
 
-drop policy if exists "Quản trị xoá mẫu" on public.products;
-create policy "Quản trị xoá mẫu"
-  on public.products for delete
-  using (auth.role() = 'authenticated');
-
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('products', 'products', true, 5242880)
-on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit;
-
-drop policy if exists "Ảnh mẫu xem công khai" on storage.objects;
-create policy "Ảnh mẫu xem công khai"
-  on storage.objects for select
-  using (bucket_id = 'products');
-
-drop policy if exists "Quản trị upload ảnh" on storage.objects;
-create policy "Quản trị upload ảnh"
-  on storage.objects for insert
-  with check (bucket_id = 'products' and auth.role() = 'authenticated');
-
-drop policy if exists "Quản trị thay ảnh" on storage.objects;
-create policy "Quản trị thay ảnh"
-  on storage.objects for update
-  using (bucket_id = 'products' and auth.role() = 'authenticated')
-  with check (bucket_id = 'products' and auth.role() = 'authenticated');
-
-drop policy if exists "Quản trị xoá ảnh" on storage.objects;
-create policy "Quản trị xoá ảnh"
-  on storage.objects for delete
-  using (bucket_id = 'products' and auth.role() = 'authenticated');
-
--- 4 mẫu hoa từ trang cũ. Chưa có ảnh — chủ tiệm upload qua trang quản trị.
-insert into public.products (name, category, price, old_price, image_url, is_visible)
+-- 8. Seed 12 ý nghĩa hoa từ dữ liệu cẩm nang (chỉ chèn nếu bảng trống)
+insert into public.meanings (type, name, image_url, meaning)
 select * from (values
-  ('Hoa hồng trắng sáp kèm quà tặng', 'Hoa sáp', 350000, 400000, null::text, true),
-  ('Hoa hồng lụa kèm quà tặng',       'Hoa lụa', 350000, 400000, null::text, true),
-  ('Hoa hồng lụa trắng kèm quà tặng', 'Hoa lụa', 350000, 400000, null::text, true),
-  ('Hoa hồng sáp tím mộng mơ kèm quà tặng', 'Hoa sáp', 350000, 400000, null::text, true)
-) as seed(name, category, price, old_price, image_url, is_visible)
-where not exists (select 1 from public.products);
+  ('hoa-tuoi', 'Hoa Hồng Đỏ', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80', 'Biểu tượng của tình yêu nồng cháy, sự lãng mạn và niềm đam mê mãnh liệt.'),
+  ('hoa-tuoi', 'Hoa Hồng Trắng', 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=400&q=80', 'Đại diện cho sự thuần khiết, thanh cao, một tình yêu chân thành và không vụ lợi.'),
+  ('hoa-tuoi', 'Hoa Hướng Dương', 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80', 'Luôn hướng về mặt trời, biểu trưng cho lòng trung thành, sự kiên định và niềm hy vọng.'),
+  ('hoa-tuoi', 'Hoa Cẩm Chướng', 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=400&q=80', 'Thể hiện sự ái mộ, lòng biết ơn và tình mẫu tử thiêng liêng.'),
+  ('hoa-tuoi', 'Hoa Tulip', 'https://images.unsplash.com/photo-1520763185298-1b434c919102?auto=format&fit=crop&w=400&q=80', 'Mỗi màu sắc mang ý nghĩa riêng, nhưng nhìn chung là lời khẳng định về một tình yêu hoàn hảo.'),
+  ('hoa-tuoi', 'Hoa Cúc Tường Vi', 'https://images.unsplash.com/photo-1508615039623-a25605d2b022?auto=format&fit=crop&w=400&q=80', 'Sự giản dị, lòng trung thủy và sự gắn kết bền chặt trong tình bạn.'),
+  ('hoa-tuoi', 'Hoa Lan', 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=400&q=80', 'Vẻ đẹp quý phái, sự sang trọng và lời chúc thịnh vượng, thành công.'),
+  ('hoa-tuoi', 'Hoa Oải Hương (Lavender)', 'https://images.unsplash.com/photo-1528183429752-a97d0bf99b5a?auto=format&fit=crop&w=400&q=80', 'Sự nhẹ nhàng, tinh tế và lời chúc bình an, thư thái trong tâm hồn.'),
+  ('hoa-sap', 'Hoa Sáp Hồng', 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=400&q=80', 'Vẻ đẹp du dương, không phai nhòa theo thời gian, biểu tượng tình yêu lâu dài.'),
+  ('hoa-sap', 'Hoa Sáp Trắng', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80', 'Sự trong sạch, bình yên và chúc thuần khiết.'),
+  ('hoa-lua', 'Hoa Lụa Cầu Vòng', 'https://images.unsplash.com/photo-1520763185298-1b434c919102?auto=format&fit=crop&w=400&q=80', 'Tinh tế, khôn ngoan và những lời chúc đẹp cho người yêu.'),
+  ('hoa-lua', 'Hoa Lụa Lan', 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=400&q=80', 'Sự cao quý, sang trọng và thành công trong công việc.')
+) as seed(type, name, image_url, meaning)
+where not exists (select 1 from public.meanings);

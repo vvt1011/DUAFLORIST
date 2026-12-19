@@ -90,7 +90,7 @@ test('renderModal hiển thị giá và nút nhắn Zalo', () => {
   const html = renderModal(product);
   assert.ok(html.includes('350.000₫'));
   assert.ok(html.includes('400.000₫'));
-  assert.ok(html.includes('class="btn-zalo btn-order"'));
+  assert.ok(html.includes('class="btn-zalo btn-order-hint"'));
   assert.ok(html.includes('data-name="Hoa hồng trắng sáp kèm quà tặng"'));
 });
 
@@ -141,4 +141,23 @@ test('renderOrderForm có aria-modal và role dialog', () => {
   const html = renderOrderForm(product);
   assert.ok(html.includes('role="dialog"'));
   assert.ok(html.includes('aria-modal="true"'));
+});
+
+test('renderCard hiển thị đầy đủ mô tả, chất liệu và dịp tặng', () => {
+  const html = renderCard(product);
+  assert.ok(html.includes(product.description));
+  assert.ok(html.includes('Chất liệu'));
+  assert.ok(html.includes('Hoa sáp cao cấp'));
+  assert.ok(html.includes('Dịp tặng'));
+  assert.ok(html.includes('Sinh nhật · Lễ tốt nghiệp'));
+});
+
+test('renderOrderForm hiển thị đầy đủ mô tả, chất liệu, dịp tặng và giá cũ', () => {
+  const html = renderOrderForm(product);
+  assert.ok(html.includes(product.description));
+  assert.ok(html.includes('Chất liệu'));
+  assert.ok(html.includes('Hoa sáp cao cấp'));
+  assert.ok(html.includes('Dịp tặng'));
+  assert.ok(html.includes('Sinh nhật · Lễ tốt nghiệp'));
+  assert.ok(html.includes('400.000₫'));
 });

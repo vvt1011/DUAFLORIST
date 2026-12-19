@@ -2,8 +2,9 @@
 
 import { config } from './config.js';
 import { demoProducts } from './demo-data.js';
+import { flowerMeanings, flowerTypes } from './meanings.js';
 import { zaloUrl, orderMessage } from './format.js';
-import { ALL, visibleProducts, categoriesOf, filterProducts } from './products.js';
+import { ALL, visibleProducts, categoriesOf, filterProducts, paginate } from './products.js';
 import {
   escapeHtml,
   renderCard,
@@ -14,13 +15,26 @@ import {
   renderModal,
   renderOrderForm,
 } from './render.js';
-import { isConfigured, listProducts } from './api.js';
+import { isConfigured, listProducts, listMeanings } from './api.js';
 
 const grid = document.getElementById('grid');
 const filters = document.getElementById('filters');
 const banner = document.getElementById('banner');
 const toast = document.getElementById('toast');
+const searchInput = document.getElementById('search-input');
+const btnOpenMeanings = document.getElementById('btn-open-meanings');
+const meaningsModal = document.getElementById('meanings-modal');
+const meaningsList = document.getElementById('meanings-list');
+const pagination = document.getElementById('pagination');
 const zaloHref = zaloUrl(config.zalo);
+
+const PAGE_SIZE = 8;
+
+// Loại hoa đang được chọn trong cẩm nang (null = đang chọn loại)
+let meaningType = null;
+
+// Ý nghĩa hoa (nạp từ Supabase nếu có, ngược lại dùng dữ liệu tĩnh)
+let meanings = [];
 
 const modal = document.createElement('section');
 modal.id = 'product-modal';
@@ -36,6 +50,8 @@ document.body.appendChild(orderModal);
 
 let products = [];
 let currentCategory = ALL;
+let currentSearch = '';
+let currentPage = 1;
 let toastTimer = null;
 
 function showToast(message) {
@@ -65,7 +81,7 @@ async function copyText(text) {
 function fillContact() {
   const effectiveZalo = config.zalo || '0354972671';
   const effectivePhone = config.phone || '035 497 2671';
-  const effectiveAddress = config.address || '128 Đường Hoa, Phường 1, TP.HCM';
+  const effectiveAddress = config.address || '12 Vũ Như Tô, P.Thành Đông, TP.Hải Phòng';
   const effectiveHours = config.hours || '08:00 - 21:00 (Mỗi ngày)';
   const effectiveFb = config.facebookUrl || 'https://facebook.com';
 
@@ -81,7 +97,14 @@ function fillContact() {
   heroZalo.hidden = false;
 
   document.getElementById('contact-phone').textContent = effectivePhone;
-  document.getElementById('contact-address').textContent = effectiveAddress;
+  const addressEl = document.getElementById('contact-address');
+  addressEl.textContent = effectiveAddress;
+  addressEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(effectiveAddress)}`;
+
+  const mapFrame = document.getElementById('contact-map-frame');
+  if (mapFrame) {
+    mapFrame.src = `https://www.google.com/maps?q=${encodeURIComponent(effectiveAddress)}&z=18&output=embed`;
+  }
   document.getElementById('contact-hours').textContent = effectiveHours;
 
   const facebook = document.getElementById('contact-facebook');
@@ -110,8 +133,120 @@ function renderFilters() {
 }
 
 function renderGrid() {
-  const shown = filterProducts(visibleProducts(products), currentCategory);
-  grid.innerHTML = shown.length ? shown.map(renderCard).join('') : renderEmptyState();
+  let shown = filterProducts(visibleProducts(products), currentCategory);
+  
+  if (currentSearch) {
+    const query = currentSearch.toLowerCase();
+    shown = shown.filter(p => p.name.toLowerCase().includes(query));
+  }
+  
+  const page = paginate(shown, currentPage, PAGE_SIZE);
+  currentPage = page.page;
+
+  const cardsHtml = page.items.map((item, i) => {
+    const stagger = ((i % 8) + 1);
+    const html = renderCard(item);
+    // Inject staggered attribute into card element for animation
+    return html.replace('<article', `<article data-stagger="${stagger}"`);
+  });
+  
+  grid.innerHTML = cardsHtml.length ? cardsHtml.join('') : renderEmptyState();
+  renderPagination(page.page, page.totalPages);
+}
+
+function renderPagination(page, totalPages) {
+  if (!pagination) return;
+  if (totalPages <= 1) {
+    pagination.innerHTML = '';
+    pagination.hidden = true;
+    return;
+  }
+
+  const btn = (label, target, { active = false, disabled = false, aria = '' } = {}) => {
+    const ariaLabel = aria ? ` aria-label="${aria}"` : '';
+    return `<button type="button" class="page-btn${active ? ' is-active' : ''}" data-page="${target}" ${disabled ? 'disabled' : ''}${active ? ' aria-current="page"' : ''}${ariaLabel}>${label}</button>`;
+  };
+
+  let html = '';
+  html += btn('‹', page - 1, { disabled: page === 1, aria: 'Trang trước' });
+  for (let i = 1; i <= totalPages; i += 1) {
+    html += btn(String(i), i, { active: i === page });
+  }
+  html += btn('›', page + 1, { disabled: page === totalPages, aria: 'Trang sau' });
+
+  pagination.innerHTML = html;
+  pagination.hidden = false;
+}
+
+function renderMeaningsList(type) {
+  const items = meanings.filter(m => m.type === type);
+  const backBtnHtml = `
+    <div class="meaning-back-bar">
+      <button type="button" class="btn-back-types">
+        ← Chọn loại hoa khác
+      </button>
+    </div>
+  `;
+
+  if (!items.length) {
+    meaningsList.innerHTML = backBtnHtml + '<p class="empty" style="text-align:center; padding:20px; color:var(--muted);">Chưa có ý nghĩa cho loại này.</p>';
+  } else {
+    meaningsList.innerHTML = backBtnHtml + items.map(m => `
+      <div class="meaning-item">
+        <div class="meaning-flower-img">
+          <img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.name)}" loading="lazy">
+        </div>
+        <div class="meaning-text">
+          <h4>${escapeHtml(m.name)}</h4>
+          <p>${escapeHtml(m.meaning)}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const btnBack = meaningsList.querySelector('.btn-back-types');
+  if (btnBack) {
+    btnBack.addEventListener('click', () => {
+      openMeanings();
+    });
+  }
+}
+
+function renderMeaningsTypeSelection() {
+  meaningsList.innerHTML = `
+    <div class="meaning-types">
+      <p class="meaning-types-title">Chọn loại hoa để xem ý nghĩa</p>
+      ${flowerTypes.map(t => `
+        <button type="button" class="meaning-type-btn" data-type="${escapeHtml(t.key)}">
+          ${t.symbol} ${escapeHtml(t.label)}
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  meaningsList.querySelectorAll('.meaning-type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      meaningType = btn.dataset.type;
+      const header = meaningsModal.querySelector('.modal-header h2');
+      if (header) header.textContent = `Ý nghĩa hoa ${flowerTypes.find(t => t.key === meaningType)?.label}`;
+      renderMeaningsList(meaningType);
+    });
+  });
+}
+
+function openMeanings() {
+  meaningType = null;
+  renderMeaningsTypeSelection();
+  const header = meaningsModal.querySelector('.modal-header h2');
+  if (header) header.textContent = 'Cẩm nang ý nghĩa hoa';
+  meaningsModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMeanings() {
+  meaningType = null;
+  meaningsModal.hidden = true;
+  document.body.style.overflow = '';
 }
 
 function openModal(productId) {
@@ -187,16 +322,29 @@ async function handleOrderSubmit(event) {
     return;
   }
 
-  const msg = `Đặt mẫu: ${escapeHtml(product?.name ?? '')}\nTên: ${escapeHtml(fullName)}\nSĐT: ${escapeHtml(phone)}${message ? `\nLời nhắn: ${escapeHtml(message)}` : ''}`;
+  const msg = `Đặt mẫu: ${product?.name ?? ''}\nTên: ${fullName}\nSĐT: ${phone}${message ? `\nLời nhắn: ${message}` : ''}`;
   const ok = await copyText(msg);
-  showToast(ok ? 'Đã chép thông tin đơn hàng — dán vào chat Zalo nhé' : 'Không chép được, bạn tự sao chép nhé');
+  const target = zaloUrl(config.zalo || '0354972671', msg);
+  showToast(ok
+    ? 'Đã chép thông tin đơn hàng — đang mở Zalo (nếu ô chat chưa có sẵn nội dung, bạn chỉ cần dán).'
+    : 'Đang mở Zalo — nếu ô chat chưa có sẵn nội dung, bạn dán thông tin đã điền giúp mình nhé.');
 
   closeOrderForm();
-  if (zaloHref) window.open(zaloHref, '_blank', 'noopener');
+  if (target) window.location.href = target;
+}
+
+async function loadMeanings() {
+  try {
+    meanings = isConfigured() ? await listMeanings() : [...flowerMeanings];
+  } catch (error) {
+    console.error('Lỗi khi tải ý nghĩa hoa:', error);
+    meanings = [...flowerMeanings];
+  }
 }
 
 async function load() {
   grid.innerHTML = renderSkeleton(4);
+  await loadMeanings();
   try {
     products = isConfigured() ? await listProducts() : demoProducts;
     if (!products.some((item) => item.category === currentCategory)) currentCategory = ALL;
@@ -214,8 +362,30 @@ filters.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-category]');
   if (!button) return;
   currentCategory = button.dataset.category;
+  currentPage = 1;
   renderFilters();
   renderGrid();
+});
+
+searchInput.addEventListener('input', (event) => {
+  currentSearch = event.target.value.trim();
+  currentPage = 1;
+  renderGrid();
+});
+
+pagination.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-page]');
+  if (!button || button.disabled) return;
+  currentPage = Number(button.dataset.page);
+  renderGrid();
+  document.getElementById('models')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+btnOpenMeanings.addEventListener('click', openMeanings);
+
+meaningsModal.querySelector('.modal-close').addEventListener('click', closeMeanings);
+meaningsModal.addEventListener('click', (event) => {
+  if (event.target === meaningsModal) closeMeanings();
 });
 
 grid.addEventListener('click', async (event) => {
@@ -227,11 +397,10 @@ grid.addEventListener('click', async (event) => {
     return;
   }
 
-  // Nút Gửi đơn đặt hàng trên modal xem chi tiết -> hiện form điền thông tin
-  const orderButton = event.target.closest('.btn-order');
-  if (orderButton) {
-    const card = event.target.closest('.card[data-id]');
-    if (card) openOrderForm(card.dataset.id);
+  // Nút Gửi đơn đặt hàng trên modal xem chi tiết -> nhắc khách dùng nút Nhắn Zalo để đặt
+  const orderHintButton = event.target.closest('.btn-order-hint');
+  if (orderHintButton) {
+    showToast('Vui lòng bấm nút "Nhắn Zalo để đặt" ở sản phẩm để điền thông tin đặt hàng.');
     return;
   }
 

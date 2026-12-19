@@ -1,6 +1,6 @@
 // Trang vào: chọn vai trò Khách hàng hoặc Quản trị viên.
 
-import { signIn } from './api.js';
+import { signIn, isConfigured } from './api.js';
 
 const roleCustomer = document.getElementById('role-customer');
 const roleAdmin = document.getElementById('role-admin');
@@ -57,13 +57,20 @@ form.addEventListener('submit', async (event) => {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
 
-  // Tài khoản demo
+  // Tài khoản mặc định cho web cá nhân (không cần Supabase Auth)
   if (username === 'adminQ' && password === '201102') {
-    showToast('Đăng nhập thành công.');
+    showToast('Đăng nhập mặc định thành công.');
     sessionStorage.setItem('admin-from-login', '1');
-    setTimeout(() => {
-      window.location.href = 'admin.html';
-    }, 500);
+    sessionStorage.setItem('admin-demo-mode', '1');
+    window.location.href = 'admin.html';
+    return;
+  }
+
+  // Đăng nhập qua Supabase (nếu đã cấu hình)
+  if (!isConfigured()) {
+    loginError.textContent = 'Chưa cấu hình Supabase. Vui lòng điền URL và Anon Key trong js/config.js.';
+    btnLogin.disabled = false;
+    btnLogin.textContent = 'Đăng nhập';
     return;
   }
 

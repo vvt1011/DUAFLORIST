@@ -5,10 +5,12 @@ export function formatVnd(value) {
   return `${value.toLocaleString('vi-VN')}₫`;
 }
 
-export function zaloUrl(phone) {
+export function zaloUrl(phone, message = '') {
   const digits = String(phone ?? '').replace(/\D/g, '');
   if (digits.length < 8) return '';
-  return `https://zalo.me/${digits}`;
+  const base = `https://zalo.me/${digits}`;
+  const text = String(message ?? '').trim();
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
 export function orderMessage(name) {

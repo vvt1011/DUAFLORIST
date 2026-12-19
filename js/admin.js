@@ -1,18 +1,24 @@
 // Trang quản trị: đăng nhập, danh sách, thêm/sửa/xoá mẫu hoa và upload ảnh.
 
-import { isConfigured, signIn, signOut, getSession, listAllProducts, createProduct, updateProduct, deleteProduct, uploadImage } from './api.js';
+import { isConfigured, signIn, signOut, getSession, listAllProducts, createProduct, updateProduct, deleteProduct, uploadImage, listMeanings, createMeaning, updateMeaning, deleteMeaning, uploadMeaningImage } from './api.js';
 import { validateProduct } from './validate.js';
 import { formatVnd } from './format.js';
 import { escapeHtml } from './render.js';
+import { demoProducts } from './demo-data.js';
+import { flowerMeanings } from './meanings.js';
 
 const $ = (id) => document.getElementById(id);
 const setupNotice = $('setup-notice');
 const loginSection = $('login');
 const panel = $('panel');
 const formSection = $('form-section');
+const meaningFormSection = $('meaning-form-section');
 
 let products = [];
+let meanings = [];
 let previewUrl = null;
+let meaningPreviewUrl = null;
+const isDemoMode = sessionStorage.getItem('admin-demo-mode') === '1';
 
 function showMessage(text, isError = false) {
   const node = $('admin-message');
@@ -71,15 +77,67 @@ function renderList() {
   }).join('');
 }
 
+function renderMeaningList() {
+  const host = $('meaning-list');
+  if (!meanings.length) {
+    host.innerHTML = '<p class="muted">Chưa có ý nghĩa hoa nào. Bấm “Thêm ý nghĩa hoa” để tạo ý nghĩa đầu tiên.</p>';
+    return;
+  }
+  host.innerHTML = meanings.map((item) => {
+    const name = escapeHtml(item.name);
+    const image = item.image_url
+      ? `<img class="thumb" src="${escapeHtml(item.image_url)}" alt="">`
+      : '<span class="thumb">Chưa có ảnh</span>';
+    const typeLabel = {
+      'hoa-tuoi': 'Hoa tươi',
+      'hoa-sap': 'Hoa sáp',
+      'hoa-lua': 'Hoa lụa',
+    }[item.type] || item.type;
+    const meaningPreview = escapeHtml(item.meaning).slice(0, 60) + (item.meaning.length > 60 ? '…' : '');
+    return `<article class="admin-row" data-id="${escapeHtml(item.id)}">
+      ${image}
+      <div class="info"><strong>${name}</strong>
+        <small>${escapeHtml(typeLabel)} · ${meaningPreview}</small>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-edit" data-action="edit-meaning">Sửa</button>
+        <button type="button" class="btn-delete" data-action="delete-meaning">Xoá</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
 async function refresh() {
+  if (isDemoMode) {
+    products = [...demoProducts];
+    meanings = [...flowerMeanings.map((m, i) => ({ id: `demo-${i}`, ...m }))];
+    renderList();
+    renderMeaningList();
+    return;
+  }
   products = await listAllProducts();
+  meanings = await listMeanings();
   renderList();
+  renderMeaningList();
 }
 
 function setPreview(url) {
   const img = $('image-preview');
   if (previewUrl && previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
   previewUrl = url || null;
+  if (url) {
+    img.src = url;
+    img.hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
+  }
+}
+
+function setMeaningPreview(url) {
+  const img = $('meaning-image-preview');
+  if (meaningPreviewUrl && meaningPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(meaningPreviewUrl);
+  meaningPreviewUrl = url || null;
   if (url) {
     img.src = url;
     img.hidden = false;
@@ -105,6 +163,20 @@ function openForm(row = null) {
   updatePricePreview();
   formSection.hidden = false;
   formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openMeaningForm(row = null) {
+  clearErrors();
+  $('meaning-form-title').textContent = row ? 'Sửa ý nghĩa hoa' : 'Thêm ý nghĩa hoa';
+  $('meaning-btn-save').textContent = row ? 'Lưu thay đổi' : 'Lưu ý nghĩa hoa';
+  $('meaning-field-id').value = row?.id ?? '';
+  $('meaning-field-type').value = row?.type ?? 'hoa-tuoi';
+  $('meaning-field-name').value = row?.name ?? '';
+  $('meaning-field-meaning').value = row?.meaning ?? '';
+  $('meaning-field-image').value = '';
+  setMeaningPreview(row?.image_url ?? null);
+  meaningFormSection.hidden = false;
+  meaningFormSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function updatePricePreview() {
@@ -159,12 +231,64 @@ async function submitProduct(event) {
   }
 }
 
+async function submitMeaning(event) {
+  event.preventDefault();
+  clearErrors();
+  const type = $('meaning-field-type').value;
+  const name = $('meaning-field-name').value.trim();
+  const meaning = $('meaning-field-meaning').value.trim();
+
+  const errors = {};
+  if (!type) errors.type = 'Vui lòng chọn loại hoa';
+  if (!name) errors.name = 'Vui lòng nhập tên loài hoa';
+  if (!meaning) errors.meaning = 'Vui lòng nhập ý nghĩa';
+  if (Object.keys(errors).length) {
+    showErrors(errors);
+    return;
+  }
+
+  const id = $('meaning-field-id').value;
+  const patch = {
+    type,
+    name,
+    meaning,
+    image_url: null,
+  };
+
+  try {
+    const file = $('meaning-field-image').files[0];
+    if (file) {
+      const uploaded = await uploadMeaningImage(file);
+      patch.image_url = uploaded.url;
+    } else if (!id && !$('meaning-image-preview').src) {
+      showMessage('Bạn hãy chọn ảnh cho ý nghĩa hoa.', true);
+      return;
+    }
+
+    if (id) await updateMeaning(id, patch);
+    else await createMeaning(patch);
+
+    showMessage(id ? 'Đã lưu thay đổi ý nghĩa.' : 'Đã thêm ý nghĩa hoa.');
+    meaningFormSection.hidden = true;
+    await refresh();
+  } catch (error) {
+    showMessage(error.message || 'Lưu ý nghĩa không thành công. Thử lại nhé.', true);
+  }
+}
+
 async function start() {
+  if (isDemoMode) {
+    setView('panel');
+    products = [...demoProducts];
+    renderList();
+    return;
+  }
+  
   if (!isConfigured()) {
     setView('setup');
     return;
   }
-
+  
   try {
     const session = await getSession();
     setView(session ? 'panel' : 'login');
@@ -197,17 +321,28 @@ $('btn-logout').addEventListener('click', async () => {
 });
 
 $('btn-add').addEventListener('click', () => openForm());
+$('btn-add-meaning').addEventListener('click', () => openMeaningForm());
 
 $('btn-cancel').addEventListener('click', () => {
   formSection.hidden = true;
   clearErrors();
 });
 
+$('meaning-btn-cancel').addEventListener('click', () => {
+  meaningFormSection.hidden = true;
+  clearErrors();
+});
+
 $('product-form').addEventListener('submit', submitProduct);
+$('meaning-form').addEventListener('submit', submitMeaning);
 $('field-price').addEventListener('input', updatePricePreview);
 $('field-image').addEventListener('change', (event) => {
   const file = event.target.files[0];
   if (file) setPreview(URL.createObjectURL(file));
+});
+$('meaning-field-image').addEventListener('change', (event) => {
+  const file = event.target.files[0];
+  if (file) setMeaningPreview(URL.createObjectURL(file));
 });
 
 $('admin-list').addEventListener('click', async (event) => {
@@ -228,6 +363,28 @@ $('admin-list').addEventListener('click', async (event) => {
       await refresh();
     } catch (error) {
       showMessage(error.message || 'Xoá không thành công.', true);
+    }
+  }
+});
+
+$('meaning-list').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const id = button.closest('.admin-row')?.dataset.id;
+  const row = meanings.find((item) => item.id === id);
+  if (!row) return;
+
+  if (button.dataset.action === 'edit-meaning') {
+    openMeaningForm(row);
+    return;
+  }
+  if (window.confirm(`Xoá ý nghĩa "${row.name}"? Ý nghĩa này sẽ biến mất khỏi cẩm nang.`)) {
+    try {
+      await deleteMeaning(id);
+      showMessage('Đã xoá ý nghĩa hoa.');
+      await refresh();
+    } catch (error) {
+      showMessage(error.message || 'Xoá ý nghĩa không thành công.', true);
     }
   }
 });

@@ -6,6 +6,7 @@
   <meta name="description" content="Dứa Florist — hoa sáp, hoa lụa và hoa tươi thủ công theo yêu cầu.">
   <title>Dứa Florist — Tiệm hoa của Dứa</title>
   <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/christmas.css">
 </head>
 <body>
   <header class="hero">
@@ -23,28 +24,77 @@
 
   <div id="banner"></div>
 
-  <main>
-    <section id="models" class="section">
-      <div class="section-head">
-        <h2>Mẫu hoa phổ biến</h2>
-        <p>Những mẫu được chọn nhiều nhất. Nhắn Zalo để đặt hoặc đặt theo yêu cầu riêng.</p>
+  <main class="main-container">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3>Tìm kiếm</h3>
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="Tìm tên hoa...">
+          <span class="search-icon">🔍</span>
+        </div>
       </div>
-      <nav id="filters" class="filters" aria-label="Lọc theo danh mục"></nav>
-      <div id="grid" class="grid" aria-live="polite"></div>
-    </section>
+
+      <div class="sidebar-section">
+        <h3>Danh mục</h3>
+        <nav id="filters" class="filters-v" aria-label="Lọc theo danh mục"></nav>
+      </div>
+
+      <div class="sidebar-section meanings-card">
+        <h3>Ý nghĩa loài hoa 🌸</h3>
+        <p>Mỗi loài hoa mang một thông điệp riêng. Khám phá ngay!</p>
+        <button id="btn-open-meanings" class="btn-small">Xem cẩm nang</button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <section id="models" class="section">
+        <div class="section-head">
+          <h2>Mẫu hoa phổ biến</h2>
+          <p>Nhắn Zalo để đặt hoặc đặt theo yêu cầu riêng.</p>
+        </div>
+        <div id="grid" class="grid" aria-live="polite"></div>
+        <nav id="pagination" class="pagination" aria-label="Phân trang mẫu hoa"></nav>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Ý nghĩa hoa -->
+  <div id="meanings-modal" class="modal" hidden>
+    <div class="modal-content large">
+      <div class="modal-header">
+        <h2>Cẩm nang ý nghĩa hoa</h2>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="meanings-list">
+        <!-- Nội dung ý nghĩa hoa sẽ load ở đây -->
+      </div>
+    </div>
+  </div>
 
     <section id="contact" class="section contact">
       <div class="section-head">
-        <h2>Liên hệ đặt hoa</h2>
+        <h2>Liên hệ đặt hoa & Hỗ Trợ </h2>
         <p>Cần mẫu riêng, số lượng lớn hay giao trong ngày? Nhắn mình nhé.</p>
       </div>
-      <ul class="contact-list">
-        <li><span class="contact-label">Zalo</span><a id="contact-zalo" href="https://zalo.me/0901234567">0901234567</a></li>
-        <li><span class="contact-label">Điện thoại</span><span id="contact-phone">090 123 4567</span></li>
-        <li><span class="contact-label">Địa chỉ</span><span id="contact-address">12 Vũ Như Tô, P.Thành Đông, TP.Hải Phòng</span></li>
-        <li><span class="contact-label">Giờ mở cửa</span><span id="contact-hours">08:00 - 21:00 (Mỗi ngày)</span></li>
-        <li><span class="contact-label">Facebook</span><a id="contact-facebook" href="https://facebook.com">Tiệm Hoa Của Dứa</a></li>
-      </ul>
+      <div class="contact-layout">
+        <ul class="contact-list">
+          <li><span class="contact-label">Zalo</span><a id="contact-zalo" href="https://zalo.me/0354972671">0354972671</a></li>
+          <li><span class="contact-label">Điện thoại</span><span id="contact-phone">0354972671</span></li>
+          <li><span class="contact-label">Địa chỉ</span><a id="contact-address" href="https://www.google.com/maps/search/?api=1&query=12+V%C5%A9+Nh%C6%B0+T%C3%B4%2C+P.+Th%C3%A0nh+%C4%90%C3%B4ng%2C+TP.+H%E1%BA%A3i+Ph%C3%B2ng" target="_blank" rel="noopener">12 Vũ Như Tô, P.Thành Đông, TP.Hải Phòng</a></li>
+          <li><span class="contact-label">Giờ mở cửa</span><span id="contact-hours">08:00 - 21:00 (Mỗi ngày)</span></li>
+          <li><span class="contact-label">Facebook</span><a id="contact-facebook" href="https://facebook.com">Tiệm Hoa Của Dứa</a></li>
+        </ul>
+        <div class="contact-map">
+          <iframe
+            id="contact-map-frame"
+            title="Bản đồ Tiệm Hoa Của Dứa"
+            src="https://www.google.com/maps?q=12+V%C5%A9+Nh%C6%B0+T%C3%B4,+Ph%C6%B0%E1%BB%9Dng+Th%C3%A0nh+%C4%90%C3%B4ng,+H%E1%BA%A3i+Ph%C3%B2ng&z=18&output=embed"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -52,5 +102,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/christmas.js"></script>
 </body>
 </html>
