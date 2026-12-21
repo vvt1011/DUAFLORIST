@@ -151,7 +151,6 @@ export function renderModal(product) {
         ${description ? `<p class="modal-description">${description}</p>` : ''}
         ${material ? `<p class="modal-detail"><strong>Chất liệu:</strong> ${material}</p>` : ''}
         ${occasion ? `<p class="modal-detail"><strong>Dịp tặng:</strong> ${occasion}</p>` : ''}
-        <button class="btn-zalo btn-order-hint" type="button" data-name="${name}">Gửi đơn đặt hàng</button>
         <p class="order-hint">Vui lòng bấm nút "Nhắn Zalo để đặt" ở sản phẩm để điền thông tin đặt hàng.</p>
       </div>
     </div>
