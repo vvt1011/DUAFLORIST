@@ -16,6 +16,7 @@ import {
   renderOrderForm,
 } from './render.js';
 import { isConfigured, listProducts, listMeanings } from './api.js';
+import { renderChatUI } from './chat.js';
 
 const grid = document.getElementById('grid');
 const filters = document.getElementById('filters');
@@ -315,14 +316,15 @@ async function handleOrderSubmit(event) {
   const product = products.find((item) => item.id === productId);
   const fullName = form.fullName?.value?.trim() || '';
   const phone = form.phone?.value?.trim() || '';
+  const address = form.address?.value?.trim() || '';
   const message = form.message?.value?.trim() || '';
 
-  if (!fullName || !phone) {
-    showToast('Vui lòng điền họ tên và số điện thoại.');
+  if (!fullName || !phone || !address) {
+    showToast('Vui lòng điền họ tên, số điện thoại và địa chỉ.');
     return;
   }
 
-  const msg = `Đặt mẫu: ${product?.name ?? ''}\nTên: ${fullName}\nSĐT: ${phone}${message ? `\nLời nhắn: ${message}` : ''}`;
+  const msg = `Đặt mẫu: ${product?.name ?? ''}\nTên: ${fullName}\nSĐT: ${phone}\nĐịa chỉ: ${address}${message ? `\nLời nhắn: ${message}` : ''}`;
   const ok = await copyText(msg);
   const target = zaloUrl(config.zalo || '0354972671', msg);
   showToast(ok
@@ -422,3 +424,4 @@ grid.addEventListener('error', (event) => {
 fillContact();
 fillBanner();
 load();
+renderChatUI();

@@ -107,7 +107,7 @@ export function renderOrderForm(product) {
             <input type="tel" id="order-phone" name="phone" required maxlength="20" placeholder="090xxxxxxx">
           </div>
           <div class="form-field">
-            <label for="address">Địa Chỉ<span class="required">*</span></label>
+            <label for="order-address">Địa Chỉ<span class="required">*</span></label>
             <input type="text" id="order-address" name="address" required maxlength="100" placeholder="Nhập địa chỉ của bạn">
           </div>
           <div class="form-field">

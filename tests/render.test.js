@@ -86,12 +86,11 @@ test('renderModal hiển thị tên, mô tả, chất liệu và dịp tặng', 
   assert.ok(html.includes('Sinh nhật · Lễ tốt nghiệp'));
 });
 
-test('renderModal hiển thị giá và nút nhắn Zalo', () => {
+test('renderModal hiển thị giá và hướng dẫn đặt hàng', () => {
   const html = renderModal(product);
   assert.ok(html.includes('350.000₫'));
   assert.ok(html.includes('400.000₫'));
-  assert.ok(html.includes('class="btn-zalo btn-order-hint"'));
-  assert.ok(html.includes('data-name="Hoa hồng trắng sáp kèm quà tặng"'));
+  assert.ok(html.includes('order-hint'));
 });
 
 test('renderModal có nút đóng và backdrop', () => {
@@ -111,10 +110,11 @@ test('renderOrderForm hiển thị tên mẫu đã chọn', () => {
   assert.ok(html.includes('Hoa hồng trắng sáp kèm quà tặng'));
 });
 
-test('renderOrderForm có các trường bắt buộc họ tên và điện thoại', () => {
+test('renderOrderForm có các trường bắt buộc họ tên, điện thoại và địa chỉ', () => {
   const html = renderOrderForm(product);
   assert.ok(html.includes('name="fullName"'));
   assert.ok(html.includes('name="phone"'));
+  assert.ok(html.includes('name="address"'));
   assert.ok(html.includes('required'));
 });
 

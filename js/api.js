@@ -241,3 +241,27 @@ export async function uploadImage(file) {
   const url = db.storage.from('products').getPublicUrl(path).data.publicUrl;
   return { url, path };
 }
+
+export async function invokeChat(message, client = null) {
+  if (!client && !isConfigured()) {
+    throw new Error('Chưa cấu hình Supabase để dùng chatbot.');
+  }
+
+  const db = client ?? await getClient();
+  const { data, error } = await db.functions.invoke('ai-chat', {
+    body: { message },
+  });
+
+  if (error) {
+    let detail = '';
+    try {
+      const body = typeof error.context?.json === 'function' ? await error.context.json() : null;
+      detail = body?.error || '';
+    } catch {
+      // Không đọc được body lỗi — dùng thông báo mặc định bên dưới.
+    }
+    throw new Error(detail || error.message || 'Không gọi được Edge Function ai-chat.');
+  }
+
+  return data?.reply || 'Xin lỗi, AI không thể trả lời lúc này.';
+}
