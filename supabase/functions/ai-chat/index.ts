@@ -20,8 +20,8 @@ const corsHeaders = {
 };
 
 const MAX_MESSAGE_LENGTH = 1000;
-const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
 const GEMINI_TIMEOUT_MS = 25000;
 const RETRYABLE_GEMINI_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 

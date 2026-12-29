@@ -195,7 +195,7 @@ function renderMeaningsList(type) {
     meaningsList.innerHTML = backBtnHtml + items.map(m => `
       <div class="meaning-item">
         <div class="meaning-flower-img">
-          <img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.name)}" loading="lazy">
+          <img src="${escapeHtml(m.image_url || m.image)}" alt="${escapeHtml(m.name)}" loading="lazy">
         </div>
         <div class="meaning-text">
           <h4>${escapeHtml(m.name)}</h4>

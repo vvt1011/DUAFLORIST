@@ -9,7 +9,7 @@ export const flowerMeanings = [
   {
     type: 'hoa-tuoi',
     name: 'Hoa Hồng Trắng',
-    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=400&q=80',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBv1BDVNeK1F0ppf7RvXIbrkSxQAZEOtcUURwFqtrlgaGU9BDXOzzdt1vQ3TGITnBFeoQlvggUyh5_V2IVMtKOq7HtG60z4Kyhjn5VniNA8w&s=10',
     meaning: 'Đại diện cho sự thuần khiết, thanh cao, một tình yêu chân thành và không vụ lợi.'
   },
   {
