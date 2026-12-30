@@ -15,7 +15,7 @@ import {
   renderModal,
   renderOrderForm,
 } from './render.js';
-import { isConfigured, listProducts, listMeanings } from './api.js';
+import { isConfigured, listProducts, listMeanings, listBanners, listPromos } from './api.js';
 import { renderChatUI } from './chat.js';
 
 const grid = document.getElementById('grid');
@@ -344,9 +344,150 @@ async function loadMeanings() {
   }
 }
 
+async function loadPromoBanners() {
+  const host = document.getElementById('promo-banner');
+  if (!host) return;
+
+  try {
+    const promos = await listPromos();
+    if (!promos || promos.length === 0) {
+      host.innerHTML = `<div style="padding:1rem; text-align:center; color:#888; font-size:0.9rem;">Chưa có ưu đãi nào.</div>`;
+      return;
+    }
+
+    host.innerHTML = `
+      <div style="position:relative; width:100%; height:200px; overflow:hidden; border-radius:12px; box-shadow:0 4px 12px rgba(185,116,124,0.12);">
+        <div id="promo-track" style="display:flex; height:100%; transition:transform 0.5s ease-in-out;">
+          ${promos.map(p => `
+            <div style="flex:0 0 100%; height:100%; position:relative; background:linear-gradient(135deg, #fdf2f4 0%, #fae8eb 50%, #fbcfe8 100%); display:flex; align-items:center; justify-content:center;">
+              <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title || 'Ưu đãi')}" style="width:100%; height:100%; object-fit:cover;">
+              ${p.title ? `<div style="position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.55); color:#fff; padding:8px 12px; font-size:1rem; text-align:center; font-weight:500;">${escapeHtml(p.title)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${promos.length > 1 ? `
+          <button type="button" id="promo-prev" style="position:absolute; top:50%; left:8px; transform:translateY(-50%); background:rgba(255,255,255,0.85); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; font-weight:bold; z-index:2; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(0,0,0,0.2);">‹</button>
+          <button type="button" id="promo-next" style="position:absolute; top:50%; right:8px; transform:translateY(-50%); background:rgba(255,255,255,0.85); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; font-weight:bold; z-index:2; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(0,0,0,0.2);">›</button>
+        ` : ''}
+      </div>
+    `;
+
+    const track = document.getElementById('promo-track');
+    if (!track || promos.length <= 1) return;
+
+    let index = 0;
+    const count = promos.length;
+
+    const update = () => {
+      track.style.transform = `translateX(-${index * 100}%)`;
+    };
+
+    const next = () => {
+      index = (index + 1) % count;
+      update();
+    };
+
+    const prev = () => {
+      index = (index - 1 + count) % count;
+      update();
+    };
+
+    let timer = setInterval(next, 4500);
+
+    const btnPrev = document.getElementById('promo-prev');
+    const btnNext = document.getElementById('promo-next');
+
+    if (btnPrev && btnNext) {
+      btnPrev.addEventListener('click', () => {
+        clearInterval(timer);
+        prev();
+        timer = setInterval(next, 4500);
+      });
+      btnNext.addEventListener('click', () => {
+        clearInterval(timer);
+        next();
+        timer = setInterval(next, 4500);
+      });
+    }
+  } catch (err) {
+    console.error('Lỗi khi tải ưu đãi:', err);
+  }
+}
+
+async function loadBanners() {
+  const bannerHost = document.getElementById('banner');
+  if (!bannerHost) return;
+  try {
+    const banners = await listBanners();
+    if (!banners || banners.length === 0) {
+      bannerHost.innerHTML = renderBanner('Đang xem dữ liệu mẫu — chưa nối Supabase. Xem SETUP.md để nối thật.');
+      return;
+    }
+    
+    // Render slider dải băng chuyển động ngang hàng với cẩm nang, dùng object-fit: contain hoặc hiện full ảnh
+    bannerHost.innerHTML = `
+      <div class="banner-ribbon-main" style="position:relative; width:100%; height:340px; overflow:hidden; border-radius:12px; margin-bottom:2rem; background:#fcf5f6; box-shadow:0 4px 16px rgba(185,116,124,0.15);">
+        <div class="banner-track" id="main-banner-track" style="display:flex; height:100%; transition:transform 0.5s ease-in-out;">
+          ${banners.map(b => `
+            <div class="banner-item" style="flex:0 0 100%; height:100%; position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #fdf2f4 0%, #fae8eb 50%, #fbcfe8 100%);">
+              <img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.title || 'Banner')}" style="max-width:100%; max-height:100%; object-fit:contain;">
+              ${b.title ? `<div style="position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.6); color:#fff; padding:8px 16px; font-size:1.1rem; text-align:center; font-weight:500;">${escapeHtml(b.title)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${banners.length > 1 ? `
+          <button type="button" class="banner-btn prev" id="main-banner-prev" style="position:absolute; top:50%; left:12px; transform:translateY(-50%); background:rgba(255,255,255,0.85); border:none; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:1.2rem; font-weight:bold; z-index:2; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.2);">‹</button>
+          <button type="button" class="banner-btn next" id="main-banner-next" style="position:absolute; top:50%; right:12px; transform:translateY(-50%); background:rgba(255,255,255,0.85); border:none; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:1.2rem; font-weight:bold; z-index:2; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.2);">›</button>
+        ` : ''}
+      </div>
+    `;
+
+    const track = document.getElementById('main-banner-track');
+    if (!track || banners.length <= 1) return;
+
+    let currentIndex = 0;
+    const items = track.children;
+    
+    const update = () => {
+      track.style.transform = `translateX(-${currentIndex * 100}%)`;
+    };
+
+    const next = () => {
+      currentIndex = (currentIndex + 1) % items.length;
+      update();
+    };
+
+    const prev = () => {
+      currentIndex = (currentIndex - 1 + items.length) % items.length;
+      update();
+    };
+
+    let timer = setInterval(next, 4000);
+
+    const btnPrev = document.getElementById('main-banner-prev');
+    const btnNext = document.getElementById('main-banner-next');
+
+    if (btnPrev && btnNext) {
+      btnPrev.addEventListener('click', () => {
+        clearInterval(timer);
+        prev();
+        timer = setInterval(next, 4000);
+      });
+      btnNext.addEventListener('click', () => {
+        clearInterval(timer);
+        next();
+        timer = setInterval(next, 4000);
+      });
+    }
+  } catch (err) {
+    console.error('Lỗi khi tải banner trang khách:', err);
+    bannerHost.innerHTML = renderBanner('Đang xem dữ liệu mẫu — chưa nối Supabase. Xem SETUP.md để nối thật.');
+  }
+}
+
 async function load() {
   grid.innerHTML = renderSkeleton(4);
-  await loadMeanings();
+  await Promise.allSettled([loadMeanings(), loadBanners(), loadPromoBanners()]);
   try {
     products = isConfigured() ? await listProducts() : demoProducts;
     if (!products.some((item) => item.category === currentCategory)) currentCategory = ALL;
