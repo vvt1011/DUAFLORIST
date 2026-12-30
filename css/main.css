@@ -89,12 +89,13 @@ body {
 .btn-secondary { background: white; color: var(--pink-dark); border-color: var(--pink); }
 
 .demo-banner {
-  padding: 10px 20px;
+  padding: 16px;
   background: #fff3cd;
   color: #7a5b12;
   font-size: 14px;
   text-align: center;
-  border-bottom: 1px solid #f0dfa8;
+  border-radius: 16px;
+  border: 1px solid #f0dfa8;
 }
 
 .section { max-width: 1120px; margin: 0 auto; padding: 56px 20px; }

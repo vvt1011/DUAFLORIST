@@ -3,6 +3,7 @@
 
 import { config } from './config.js';
 import { flowerMeanings } from './meanings.js';
+import { demoProducts } from './demo-data.js';
 import { compressImage } from './image.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -30,10 +31,19 @@ function unwrap(result) {
 const COLUMNS = 'id,name,category,price,old_price,description,image_url,is_visible,created_at';
 
 export async function listProducts() {
-  const db = await getClient();
-  const result = await db.from('products').select(COLUMNS)
-    .eq('is_visible', true).order('created_at', { ascending: false });
-  return unwrap(result) ?? [];
+  if (!isConfigured()) return demoProducts;
+  try {
+    const db = await getClient();
+    const result = await db.from('products').select(COLUMNS)
+      .eq('is_visible', true).order('created_at', { ascending: false });
+    if (!result.error && result.data) return result.data;
+    if (result.error && (result.error.code === '42501' || result.error.status === 403 || result.error.status === 401 || result.error.code === '42P01')) {
+      return demoProducts;
+    }
+    throw new Error(result.error?.message || 'Không tải được sản phẩm');
+  } catch {
+    return demoProducts;
+  }
 }
 
 export async function signIn(email, password) {
@@ -264,4 +274,148 @@ export async function invokeChat(message, client = null) {
   }
 
   return data?.reply || 'Xin lỗi, AI không thể trả lời lúc này.';
+}
+
+// ---------- Promos / Ưu đãi ----------
+
+const PROMO_COLUMNS = 'id,image_url,title,order_index,is_active,created_at';
+const PROMO_STORAGE_KEY = 'duaflorist_promos';
+
+function getStoredPromos() {
+  try {
+    const data = localStorage.getItem(PROMO_STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredPromos(arr) {
+  localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(arr));
+}
+
+function seedStoredPromos() {
+  const stored = getStoredPromos();
+  if (stored) return stored;
+  const seed = [
+    { id: 'p-1', image_url: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80', title: 'Tặng kèm thiệp thiết kế', order_index: 1, is_active: true, created_at: new Date().toISOString() },
+    { id: 'p-2', image_url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80', title: 'Giao hoa hỏa tốc 2H', order_index: 2, is_active: true, created_at: new Date().toISOString() },
+    { id: 'p-3', image_url: 'https://images.unsplash.com/photo-1508615039623-a25605d2b022?auto=format&fit=crop&w=800&q=80', title: 'Ưu đãi thành viên mới 10%', order_index: 3, is_active: true, created_at: new Date().toISOString() }
+  ];
+  setStoredPromos(seed);
+  return seed;
+}
+
+export async function listPromos() {
+  if (!isConfigured()) return seedStoredPromos();
+  try {
+    const db = await getClient();
+    const result = await db.from('promos').select(PROMO_COLUMNS).eq('is_active', true).order('order_index', { ascending: true });
+    if (!result.error && result.data) {
+      setStoredPromos(result.data);
+      return result.data;
+    }
+    if (result.error && (result.error.code === '42501' || result.error.status === 403 || result.error.status === 401 || result.error.code === '42P01')) {
+      return seedStoredPromos();
+    }
+    throw new Error(result.error?.message || 'Không tải được ưu đãi');
+  } catch {
+    return seedStoredPromos();
+  }
+}
+
+const BANNER_COLUMNS = 'id,image_url,title,order_index,is_active,created_at';
+const BANNER_STORAGE_KEY = 'duaflorist_banners';
+
+function getStoredBanners() {
+  try {
+    const data = localStorage.getItem(BANNER_STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredBanners(arr) {
+  localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(arr));
+}
+
+function seedStoredBanners() {
+  const stored = getStoredBanners();
+  if (stored) return stored;
+  const seed = [
+    { id: 'b-1', image_url: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80', title: 'Chào mừng đến với DuaFlorist', order_index: 1, is_active: true, created_at: new Date().toISOString() },
+    { id: 'b-2', image_url: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=1200&q=80', title: 'Hoa tươi mỗi ngày', order_index: 2, is_active: true, created_at: new Date().toISOString() },
+    { id: 'b-3', image_url: 'https://images.unsplash.com/photo-1520763185298-1b434c919102?auto=format&fit=crop&w=1200&q=80', title: 'Quà tặng ý nghĩa', order_index: 3, is_active: true, created_at: new Date().toISOString() }
+  ];
+  setStoredBanners(seed);
+  return seed;
+}
+
+export async function listBanners() {
+  if (!isConfigured()) return seedStoredBanners();
+  try {
+    const db = await getClient();
+    const result = await db.from('banners').select(BANNER_COLUMNS).eq('is_active', true).order('order_index', { ascending: true });
+    if (!result.error && result.data) {
+      setStoredBanners(result.data);
+      return result.data;
+    }
+    if (result.error && (result.error.code === '42501' || result.error.status === 403 || result.error.status === 401)) {
+      return seedStoredBanners();
+    }
+    throw new Error(result.error?.message || 'Không tải được banner');
+  } catch {
+    return seedStoredBanners();
+  }
+}
+
+export async function createBanner(row) {
+  const stored = seedStoredBanners();
+  const newItem = { id: crypto.randomUUID(), order_index: stored.length + 1, is_active: true, ...row, created_at: new Date().toISOString() };
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      const result = await db.from('banners').insert(row).select().single();
+      if (!result.error && result.data) {
+        setStoredBanners([...stored, result.data]);
+        return result.data;
+      }
+    } catch {}
+  }
+  setStoredBanners([...stored, newItem]);
+  return newItem;
+}
+
+export async function updateBanner(id, patch) {
+  const stored = seedStoredBanners();
+  const updated = stored.map((b) => (b.id === id ? { ...b, ...patch } : b));
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      const result = await db.from('banners').update(patch).eq('id', id).select().single();
+      if (!result.error && result.data) {
+        setStoredBanners(updated);
+        return result.data;
+      }
+    } catch {}
+  }
+  setStoredBanners(updated);
+  return updated.find((b) => b.id === id);
+}
+
+export async function deleteBanner(id) {
+  const stored = seedStoredBanners();
+  const remaining = stored.filter((b) => b.id !== id);
+  if (isConfigured()) {
+    try {
+      const db = await getClient();
+      await db.from('banners').delete().eq('id', id);
+    } catch {}
+  }
+  setStoredBanners(remaining);
+}
+
+export async function uploadBannerImage(file) {
+  return uploadImage(file);
 }

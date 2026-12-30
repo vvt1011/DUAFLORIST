@@ -4,14 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Quản trị — Dứa Florist</title>
+  <title>Bảng điều khiển Quản trị — Dứa Florist</title>
   <link rel="stylesheet" href="css/admin.css">
+  <style>
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .dashboard-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .dashboard-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      border-color: var(--pink-dark);
+    }
+    .dashboard-card h3 {
+      font: 700 20px/1.3 Georgia, "Times New Roman", serif;
+      color: var(--pink-dark);
+    }
+    .dashboard-card p {
+      color: var(--muted);
+      font-size: 14px;
+      flex: 1;
+    }
+    .dashboard-card .card-action {
+      color: var(--green);
+      font-weight: 600;
+      font-size: 14px;
+    }
+  </style>
 </head>
 <body>
   <header class="admin-header">
     <div>
       <h1>Quản trị Dứa Florist</h1>
-      <p>Thêm, sửa, ẩn mẫu hoa và upload ảnh.</p>
+      <p>Chọn danh mục bạn muốn quản lý bên dưới.</p>
     </div>
     <a href="index.html" class="link-back">← Xem trang khách</a>
   </header>
@@ -19,14 +58,11 @@
   <main class="admin-main">
     <section id="setup-notice" class="panel" hidden>
       <h2>Chưa nối Supabase</h2>
-      <p>Mở file <code>SETUP.md</code> và làm theo các bước: tạo project Supabase, chạy
-        <code>supabase/schema.sql</code>, tạo tài khoản quản trị rồi điền URL và anon key
-        vào <code>js/config.js</code>. Sau đó mở lại trang này.</p>
-      <p class="muted">Trang khách vẫn xem được các mẫu hoa mẫu trong lúc chờ.</p>
+      <p>Mở file <code>SETUP.md</code> và cấu hình Supabase trong <code>js/config.js</code>.</p>
     </section>
 
     <section id="login" class="panel narrow" hidden>
-      <h2>Đăng nhập</h2>
+      <h2>Đăng nhập quản trị</h2>
       <form id="login-form">
         <label>Email<input type="email" id="login-email" required autocomplete="username"></label>
         <label>Mật khẩu<input type="password" id="login-password" required autocomplete="current-password"></label>
@@ -36,93 +72,101 @@
     </section>
 
     <section id="panel" hidden>
-      <div class="toolbar">
-        <button type="button" id="btn-add" class="btn-primary">+ Thêm mẫu hoa</button>
-        <button type="button" id="btn-add-meaning" class="btn-primary">+ Thêm ý nghĩa hoa</button>
+      <div class="toolbar" style="justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <span id="welcome-msg" style="font-weight: 600; color: var(--green);">Xin chào Quản trị viên!</span>
         <button type="button" id="btn-logout" class="btn-quiet">Đăng xuất</button>
       </div>
-      <p id="admin-message" class="message" role="status"></p>
 
-      <section class="panel">
-        <h2>Danh sách mẫu hoa</h2>
-        <div id="admin-list" class="admin-list">Đang tải…</div>
-      </section>
+      <h2>Danh mục quản lý</h2>
+      <div class="dashboard-grid">
+        <a href="admin-products.html" class="dashboard-card">
+          <h3>🌸 Quản lý Mẫu hoa</h3>
+          <p>Thêm mới, sửa giá, mô tả, ảnh, ẩn hoặc xoá các mẫu hoa trên trang khách.</p>
+          <span class="card-action">Quản lý mẫu hoa →</span>
+        </a>
 
-      <section class="panel">
-        <h2>Danh sách ý nghĩa hoa</h2>
-        <div id="meaning-list" class="admin-list">Đang tải…</div>
-      </section>
+        <a href="admin-meanings.html" class="dashboard-card">
+          <h3>📖 Quản lý Ý nghĩa hoa</h3>
+          <p>Cập nhật cẩm nang các loài hoa tươi, hoa sáp, hoa lụa và ý nghĩa chi tiết.</p>
+          <span class="card-action">Quản lý ý nghĩa →</span>
+        </a>
 
-      <section id="form-section" class="panel" hidden>
-        <h2 id="form-title">Thêm mẫu hoa</h2>
-        <form id="product-form">
-          <input type="hidden" id="field-id">
-          <label>Tên mẫu hoa<input type="text" id="field-name" required maxlength="120"></label>
-          <p id="error-name" class="error"></p>
-
-          <label>Danh mục
-            <input type="text" id="field-category" list="category-options" placeholder="Hoa sáp">
-            <datalist id="category-options">
-              <option value="Hoa sáp"></option>
-              <option value="Hoa lụa"></option>
-              <option value="Hoa tươi"></option>
-            </datalist>
-          </label>
-
-          <label>Giá bán (VNĐ)<input type="number" id="field-price" min="0" step="1" inputmode="numeric"></label>
-          <span id="price-preview" class="hint"></span>
-          <p id="error-price" class="error"></p>
-
-          <label>Giá cũ (không bắt buộc)<input type="number" id="field-old-price" min="0" step="1" inputmode="numeric"></label>
-          <p id="error-oldPrice" class="error"></p>
-
-          <label>Mô tả<textarea id="field-description" rows="3"></textarea></label>
-
-          <label>Ảnh mẫu hoa<input type="file" id="field-image" accept="image/*"></label>
-          <img id="image-preview" alt="Ảnh xem trước" hidden>
-
-          <label class="checkbox"><input type="checkbox" id="field-visible" checked> Hiện trên trang khách</label>
-
-          <div class="form-actions">
-            <button type="submit" id="btn-save" class="btn-primary">Lưu mẫu hoa</button>
-            <button type="button" id="btn-cancel" class="btn-quiet"> Huỷ</button>
-          </div>
-        </form>
-      </section>
-
-      <section id="meaning-form-section" class="panel" hidden>
-        <h2 id="meaning-form-title">Thêm ý nghĩa hoa</h2>
-        <form id="meaning-form">
-          <input type="hidden" id="meaning-field-id">
-          <label>Loại hoa
-            <select id="meaning-field-type" required>
-              <option value="hoa-tuoi">Hoa tươi</option>
-              <option value="hoa-sap">Hoa sáp</option>
-              <option value="hoa-lua">Hoa lụa</option>
-            </select>
-          </label>
-          <p id="error-meaning-type" class="error"></p>
-
-          <label>Tên loài hoa<input type="text" id="meaning-field-name" required maxlength="120"></label>
-          <p id="error-meaning-name" class="error"></p>
-
-          <label>Ảnh minh họa<input type="file" id="meaning-field-image" accept="image/*"></label>
-          <img id="meaning-image-preview" alt="Ảnh xem trước" hidden>
-
-          <label>Ý nghĩa<textarea id="meaning-field-meaning" rows="4" required></textarea></label>
-          <p id="error-meaning-meaning" class="error"></p>
-
-          <div class="form-actions">
-            <button type="submit" id="meaning-btn-save" class="btn-primary">Lưu ý nghĩa hoa</button>
-            <button type="button" id="meaning-btn-cancel" class="btn-quiet"> Huỷ</button>
-          </div>
-        </form>
-      </section>
+        <a href="admin-banners.html" class="dashboard-card">
+          <h3>🖼️ Quản lý Banner</h3>
+          <p>Thay đổi hình ảnh, tiêu đề và thứ tự dải băng chuyển động (banner) trang chủ.</p>
+          <span class="card-action">Quản lý banner →</span>
+        </a>
+      </div>
     </section>
   </main>
 
-   <script type="module" src="js/admin.js"></script>
+  <script type="module">
+    import { isConfigured, signIn, signOut, getSession } from './js/api.js';
 
- 
+    const $ = (id) => document.getElementById(id);
+    const setupNotice = $('setup-notice');
+    const loginSection = $('login');
+    const panel = $('panel');
+    const isDemoMode = sessionStorage.getItem('admin-demo-mode') === '1';
+
+    function setView(name) {
+      if (setupNotice) setupNotice.hidden = name !== 'setup';
+      if (loginSection) loginSection.hidden = name !== 'login';
+      if (panel) panel.hidden = name !== 'panel';
+    }
+
+    function friendlyAuthError(message) {
+      const text = String(message ?? '').toLowerCase();
+      if (text.includes('invalid login credentials')) return 'Email hoặc mật khẩu không đúng.';
+      if (text.includes('email not confirmed')) return 'Email chưa được xác nhận.';
+      if (text.includes('failed to fetch') || text.includes('network')) return 'Không kết nối được Supabase.';
+      return message || 'Đăng nhập không thành công.';
+    }
+
+    async function start() {
+      if (isDemoMode) {
+        setView('panel');
+        return;
+      }
+      if (!isConfigured()) {
+        setView('setup');
+        return;
+      }
+      try {
+        const session = await getSession();
+        setView(session ? 'panel' : 'login');
+      } catch (error) {
+        setView('login');
+      }
+    }
+
+    const loginForm = $('login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        $('login-error').textContent = '';
+        try {
+          await signIn($('login-email').value.trim(), $('login-password').value);
+          setView('panel');
+        } catch (error) {
+          $('login-error').textContent = friendlyAuthError(error.message);
+        }
+      });
+    }
+
+    const btnLogout = $('btn-logout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', async () => {
+        try {
+          await signOut();
+          setView('login');
+        } catch (error) {
+          alert(error.message || 'Đăng xuất không thành công.');
+        }
+      });
+    }
+
+    start();
+  </script>
 </body>
 </html>

@@ -86,9 +86,9 @@ export function renderOrderForm(product) {
   const material = escapeHtml(item.material || '');
   const occasion = escapeHtml(item.occasion || '');
 
-  return `<section class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title">
-    <button class="modal-close" type="button" aria-label="Đóng form đặt hàng">×</button>
-    <div class="modal-inner">
+  return `<section class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title" style="position:relative;">
+    <div class="modal-inner" style="position:relative;">
+      <button class="modal-close" type="button" aria-label="Đóng form đặt hàng" style="position:absolute; top:12px; right:12px; z-index:10; background:rgba(255,255,255,0.85); box-shadow:0 2px 8px rgba(0,0,0,0.15);">×</button>
       <div class="modal-body">
         <h2 id="order-title" class="modal-name">Đặt mẫu hoa</h2>
         <p class="order-product">${name} ${category ? `(${category})` : ''}</p>
@@ -140,9 +140,9 @@ export function renderModal(product) {
     ? `<div class="modal-media"><img src="${escapeHtml(item.image_url)}" alt="${name}" loading="lazy" decoding="async"></div>`
     : `<div class="modal-media card-placeholder" data-placeholder="true">${FLOWER_SVG}<span>Ảnh đang cập nhật</span></div>`;
 
-  return `<section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <button class="modal-close" type="button" aria-label="Đóng cửa sổ chi tiết">×</button>
-    <div class="modal-inner">
+  return `<section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="position:relative;">
+    <div class="modal-inner" style="position:relative;">
+      <button class="modal-close" type="button" aria-label="Đóng cửa sổ chi tiết" style="position:absolute; top:12px; right:12px; z-index:10; background:rgba(255,255,255,0.85); box-shadow:0 2px 8px rgba(0,0,0,0.15);">×</button>
       ${media}
       <div class="modal-body">
         <h2 id="modal-title" class="modal-name">${name}</h2>
